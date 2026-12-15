@@ -62,28 +62,7 @@ if max_player_num > 0 then
     TheNet:SetDefaultMaxPlayers(max_player_num)
 end
 
--- [TUNING -- big bag]--------------------
-TUNING.BIGBAG_SWITCH = GetModConfigData("bigbag_switch")
-TUNING.ROOMCAR_BIGBAG_BAGSIZE = GetModConfigData("BAGSIZE")
-TUNING.ROOMCAR_BIGBAG_LANG = GetModConfigData("BIG_BAG_LANG")
---TUNING.ROOMCAR_BIGBAG_GIVE = GetModConfigData("GIVE")
-TUNING.ROOMCAR_BIGBAG_STACK = GetModConfigData("BIG_BAG_STACK")
-TUNING.ROOMCAR_BIGBAG_FRESH = GetModConfigData("BIG_BAG_FRESH")
-TUNING.ROOMCAR_BIGBAG_KEEPFRESH = GetModConfigData("KEEPFRESH")
-TUNING.ROOMCAR_BIGBAG_LIGHT = GetModConfigData("LIGHT")
-TUNING.ROOMCAR_BIGBAG_RECIPE = GetModConfigData("RECIPE")
-TUNING.ROOMCAR_BIGBAG_WALKSPEED = GetModConfigData("WALKSPEED")
-TUNING.ROOMCAR_BIGBAG_CONTAINERDRAG_SWITCH = GetModConfigData("CONTAINERDRAG_SWITCH")
-TUNING.ROOMCAR_BIGBAG_BAGINBAG = GetModConfigData("BAGINBAG")
-TUNING.ROOMCAR_BIGBAG_HEATROCKTEMPERATURE = GetModConfigData("HEATROCKTEMPERATURE")
-TUNING.ROOMCAR_BIGBAG_WATER = GetModConfigData("BIGBAGWATER")
-TUNING.ROOMCAR_BIGBAG_PICK = GetModConfigData("BIGBAGPICK")
-TUNING.NICE_BIGBAGSIZE = GetModConfigData("NICEBIGBAGSIZE")
-TUNING.CATBACK_BIGBAGSIZE = GetModConfigData("CATBIGBAGSIZE")
-TUNING.CATBACK_CATBACK_SIZE = GetModConfigData("CATBACK_SIZE")
-TUNING.CATBACK_TO_CATBIGBAG = GetModConfigData("CATBACK_TO_CATBIGBAG")
 TUNING.OPTIMISE_ANNOUNCEMENT = GetModConfigData("optimiseAnnouncement")
--- [TUNING -- big bag end]--------------------
 TUNING.FUNCTIONAL_MEDAL_ENABLE = modenable({ "1909182187", "能力勋章", "Functional Medal" })
 TUNING.YEYU_NILXIN_ENABLE = modenable({ "2736985627", "2626800998", "夜雨心空" })
 TUNING.YEYU_NILXIN_XIUXIAN_ENABLE = modenable({ "2736985627", "2626800998", "夜雨心空" }) and modenable("修仙世界额外")
@@ -167,8 +146,6 @@ TUNING.CANT_PACK_ITEMS = {
     lg_shop_thing = true, --海洋传说商店
     lg_shop_food = true, --海洋传说商店
     lg_shop_cloth = true, --海洋传说商店
-    catbag = true,
-    catbigbag = true,
     saddle_baggage = true,
     sora_pickhat = true,
     archive_pillar = true,
@@ -336,14 +313,6 @@ end
 --黑色法杖
 modimport("scripts/blackstaff_main.lua")
 
---小穹开始自带打包风铃草
---if GetModConfigData("bellflower_pack_start") then
---    modimport("scripts/bellflower_pack.lua")
---end
-----小穹打包纸限制
---if GetModConfigData("limit_sorapacker") then
---    modimport("scripts/limit_sorapacker.lua")
---end
 --小穹补丁
 if GetModConfigData("sora_patches_switch") and TUNING.SORA_ENABLE then
     modimport("scripts/sora_patches.lua")
@@ -405,6 +374,7 @@ end
 if GetModConfigData("global_position_switch") then
     modimport("scripts/global_position.lua")
 end
+
 --全图定位
 if GetModConfigData("compass_switch") then
     modimport("scripts/compass_main.lua")
@@ -419,6 +389,8 @@ end
 if GetModConfigData("simple_health_bar_switch") and (not GetModConfigData("epic_health_bar_switch")) then
     modimport("scripts/simple_health_bar.lua")
 end
+
+--史诗级血量条
 if GetModConfigData("epic_health_bar_switch") then
     modimport("modules/epic_healthbar/epic_healthbar_main.lua")
 end
@@ -439,6 +411,11 @@ if GetModConfigData("show_me_switch") and ((not (GetModConfigData("cap_show_info
     modimport("scripts/show_me.lua")
 end
 
+--信息显示
+if GetModConfigData("cap_show_info_switch") then
+    modimport("scripts/show_info_main.lua")
+end
+
 --容器内容高亮一
 if GetModConfigData("container_high_light_switch") then
     modimport("scripts/container_high_light.lua")
@@ -447,11 +424,6 @@ end
 --容器内容高亮二
 if GetModConfigData("container_high_light_switch_2") and (not GetModConfigData("container_high_light_switch")) then
     modimport("scripts/container_highlight_2.lua")
-end
-
---信息显示
-if GetModConfigData("cap_show_info_switch") then
-    modimport("scripts/show_info_main.lua")
 end
 
 --神话书说补丁
@@ -474,18 +446,19 @@ if GetModConfigData("red_pot_for_everyone_switch") then
     modimport("scripts/redpot_patches.lua")
 end
 
---风滚草补丁
+--风滚草补丁-通用
 if GetModConfigData("interesting_tumbleweed_switch") and GetModConfigData("tumbleweed_prevent_error_patch_switch") then
     modimport("scripts/tumbleweed_prevent_error_patch.lua")
 end
+--风滚草补丁-祝福
 if GetModConfigData("interesting_tumbleweed_switch") and GetModConfigData("tumbleweed_add_more_easter_egg_switch") then
     modimport("scripts/tumbleweed_add_more_easter_egg.lua")
 end
-
+--风滚草补丁-模组物品
 if GetModConfigData("interesting_tumbleweed_switch") and GetModConfigData("tumbleweed_add_more_item_switch") then
     modimport("scripts/tumbleweed_more_item_patch.lua")
 end
-
+--风滚草补丁-地图刷新位置
 if GetModConfigData("interesting_tumbleweed_switch") and GetModConfigData("interesting_tumbleweed_refresh_switch") then
     modimport("scripts/tumbleweed_refresh_patch.lua")
 end
@@ -554,14 +527,6 @@ end
 --反作弊
 if GetModConfigData("anti_cheat_switch") then
     modimport("scripts/anti_cheat.lua")
-end
---大背包
-if GetModConfigData("bigbag_switch") then
-    modimport("scripts/bigbag_main.lua")
-end
---翅膀背包
-if GetModConfigData("wingpack_switch") then
-    modimport("scripts/wing_pack_main.lua")
 end
 
 --自定义禁用角色
@@ -753,6 +718,7 @@ if GetModConfigData("beta_function_switch") then
 
 end
 
+---小众容器修改
 if GetModConfigData("niche_container_modification_switch") then
     modimport("scripts/niche_container_modification_main.lua")
 end
@@ -777,20 +743,3 @@ AddGlobalClassPostConstruct("entityscript", "EntityScript", function(self)
         return cmp
     end
 end)
-
---测试道具
---AddPrefabPostInit("lemontree", function(inst)
---    local old_RemoveComponent = inst.RemoveComponent
---    inst.RemoveComponent = function(...)
---
---        local fninfo
---        for i=2,8 do
---            fninfo = debug.getinfo(i)
---            print("------:"..i)
---            dumptable(fninfo)
---        end
---
---        return old_RemoveComponent(...)
---    end
---
---end)

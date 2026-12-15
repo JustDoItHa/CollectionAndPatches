@@ -3,38 +3,11 @@ description = [[
 不推荐订阅
 ]]
 ---- 本mod是众多mod贡献者的合集和修正,仅用于自用,不推荐订阅,
----- 球球了,本mod只是自己服务器跟几个朋友用
----- 请订阅原版mod,感谢mod贡献者的辛勤付出
-----------------------------------------------------------------------
---修改自以下mod:
---1.黑色法杖（手动清理神器）2.小穹补丁(zymod) 3.全图定位 4.影藏管理员标志
---5.蘑菇农场增强 6.简单血量条 7.ShowMe 8.死亡不掉落 9.五格装备栏 10.二本垃圾箱
---11.掉落自动堆叠 12.最大堆叠个数限制 13.更多堆叠 14.帐篷耐久 15.木棚耐久
---16.木牌传送 and 木牌传送（皮肤版） 17.死亡复活按钮 18.死亡复活指令 19.冰箱反鲜 20.快速工作 21.陷阱增强
---22.霓庭灯 23.兔子喷泉 24.智能小木牌 25.小房子种植 26.让每个人都可以使用烹饪锅
---27.额外装备栏plus+ 28.秘玥 29.消失咒 30.浅的工具包 31.反作弊mod
---32.删除默认人物RemoveDefaultCharacter 33.萝卜冰箱 34.large boats
---35.发光的瓶子 36.大背包新 37.禁用自定义人物 38.容器不掉路 39.箱子物品自动排序
---40.UI拖拽缩放 41.Heap of Foods 全汉化 42.访客掉落优化版 43.纯净辅助
---44.超级便携大箱子 45.beefalo status bar 46.疼总的信息显示(就是偷来的,好看)
---47.史诗般血量条 48.为爽而虐-容器排序 49.鼠标滚轮调节堆叠 50.可升级箱子(已经抄过来用了)
---51.cat bag 52.wing pack 53.神秘强化炉 54.死亡累计升级版 55.More Crafting Details
---56.箱子容量+ 57.新月之魔典  58.一键挂机 59.寻路补丁 60.嫦娥
---集合mod：
---1.常用mod集合
---2.萌新合集-服务端
-----------------------------------------------------------------------
 
 author = "EL"
-version = "14.11.1.0"
+version = "1.0.0.0"
 
-folder_name = folder_name or "Collection And Patches[合集和补丁]"
-if not folder_name:find("workshop-") then
-    name = name .. "[dev]" .. "-" .. version
-else
-    name = name .. "-" .. version
-end
-
+name = "CAP-Lite"
 icon = "modicon.tex"
 icon_atlas = "modicon.xml"
 
@@ -1455,68 +1428,6 @@ configuration_options[#configuration_options + 1] = AddConfigOption("Light_menac
 configuration_options[#configuration_options + 1] = AddConfigOption("Light_poison", Light_poison_label, "", light_bottle_options, 15)
 configuration_options[#configuration_options + 1] = AddConfigOption("Light_Ember", Light_Ember_label, "", light_bottle_options, 1)
 configuration_options[#configuration_options + 1] = AddConfigOption("Light_Icy", Light_Icy_label, "", light_bottle_options, 1)
-
----超大容量背包
-configuration_options[#configuration_options + 1] = AddOptionHeader("超大容量背包")
-configuration_options[#configuration_options + 1] = AddOption("bigbag_switch", "制作大背包开关", "是否可以制作超大背包", false)
-configuration_options[#configuration_options + 1] = AddConfigOption("BIG_BAG_LANG", "Language (语言)", "Change display language.", { { description = "English", data = 0, }, { description = "简体中文", data = 1, }, }, 1)
-configuration_options[#configuration_options + 1] = AddConfigOption("BAGSIZE", "Size of bag(背包大小)", "Size of bag", { { description = "8x3", data = 4, }, { description = "8x4", data = 1, }, { description = "8x6", data = 2, }, { description = "8x8", data = 3, }, }, 1)
-configuration_options[#configuration_options + 1] = AddConfigOption("NICEBIGBAGSIZE", "Size of haversack(挎包大小)", "Choose your size of haversack.", { { description = "8x3", data = 1, },
-                                                                                                                                                         { description = "8x4", data = 2, }, }, 2)
-configuration_options[#configuration_options + 1] = AddConfigOption("CATBIGBAGSIZE", "Size of catbigbag(猫咪包大小)", "Choose your size of catbigbag.", { { description = "8x3", data = 1, },
-                                                                                                                                                          { description = "8x4", data = 2, },
-                                                                                                                                                          { description = "8x6", data = 3, },
-                                                                                                                                                          { description = "8x8", data = 4, }, }, 2)
---configuration_options[#configuration_options + 1] = AddConfigOption("CATBACK_SIZE", "Size of catback(小猫包大小)", "Choose your size of catback.", { { description = "8x2", data = 0, },
---                                                                                                                                                     { description = "8x3", data = 1, },
---                                                                                                                                                    { description = "8x4", data = 2, },
---                                                                                                                                                    { description = "8x6", data = 3, },
---                                                                                                                                                    { description = "8x8", data = 4, },
---                                                                                                                                                     { description = "7x2", data = 11, }, }, 0)
-
-configuration_options[#configuration_options + 1] = AddOption("CATBACK_TO_CATBIGBAG", "Catback Transfer (小猫包兑换猫包)", "Catback to catbigbag (小猫包兑换猫包).", false)
-configuration_options[#configuration_options + 1] = AddOption("KEEPFRESH", "KeepFresh (保鲜)", "Keep the food fresh.", false)
-configuration_options[#configuration_options + 1] = AddOption("LIGHT", "Light (保命微光)", "Let the bag give off light.", false)
-configuration_options[#configuration_options + 1] = AddOption("BIGBAGWATER", "Rainproof(防雨)", "Protect you from the rain.", false)
-configuration_options[#configuration_options + 1] = AddOption("BIGBAGPICK", "Fastpickup(快采)", "Let you pick up items quickly.", false)
-configuration_options[#configuration_options + 1] = AddOption("HEATROCKTEMPERATURE", "HeatrockTemp(暖石升降温)", "Change the heatrock's temperature automatically.", false)
-configuration_options[#configuration_options + 1] = AddConfigOption("WALKSPEED", "Walk Speed (移速)", "Walk speed while taking this bag.", { { description = "Much Slower(超慢)", data = 0.5, },
-                                                                                                                                             { description = "Slower(慢)", data = 0.75, },
-                                                                                                                                             { description = "No Change(不变)", data = 1, },
-                                                                                                                                             { description = "Faster(快)", data = 1.25, },
-                                                                                                                                             { description = "Much Faster(超快)", data = 1.5, }, }, 1)
-configuration_options[#configuration_options + 1] = AddOption("BIG_BAG_STACK", "Full Stack (自动堆满)", "Get full stack when reopen the bag.(放一个重新打开会变堆叠满个数哦，慎用)", false)
-configuration_options[#configuration_options + 1] = AddOption("BIG_BAG_FRESH", "ReFresh (恢复新鲜)", "ReFresh food and tools when reopen the bag.", false)
---configuration_options[#configuration_options + 1] = AddOption("GIVE", "Give Items (获得物品)", "!!! SEVER ONLY !!!  Give Items Directly If Can't Build Something. !!! SEVER ONLY !!!", false)
-configuration_options[#configuration_options + 1] = AddOption("BIG_BAG_FRESH_RESIST", "ReFresh Resist (防孢子云破坏)", "防止包裹内物品新鲜度被孢子云破坏.", false)
-configuration_options[#configuration_options + 1] = AddConfigOption("RECIPE", "Recipe (耗材)", "Recipe cost.", { { description = "Very Cheap(超便宜)", data = 1, },
-                                                                                                                 { description = "Cheap(便宜)", data = 2, },
-                                                                                                                 { description = "Normal(正常)", data = 3, },
-                                                                                                                 { description = "Expensive(贵)", data = 4, },
-                                                                                                                 { description = "More Expensive(更贵)", data = 5, },
-                                                                                                                 { description = "super Expensive(超贵)", data = 6, }, }, 6)
-configuration_options[#configuration_options + 1] = AddOption("BIG_BAG_EFFECTED_BY_OTHER_MODS", "制作是否受其他mod影响", "开启会根据服务器开不同mod的变化而变化", true)
-configuration_options[#configuration_options + 1] = AddOption("BIG_BAG_ONLY_IN_TUMBLEWEED", "只能在风滚草中开出来", "制作栏制作不了，只能在风滚草中开出来", false)
-configuration_options[#configuration_options + 1] = AddOption("BIG_BAG_CAN_GET_MENU", "获取方式开放", "限制级\n开启：普通玩家可以获得 关闭：普通玩家获取不到", true)
-
-configuration_options[#configuration_options + 1] = AddConfigOption("CONTAINERDRAG_SWITCH", "BigBag Drag(背包拖拽)", "After opening, you can drag the bigbag's UI", { { description = "Close(关闭)", data = false, hover = "关闭容器拖拽" },
-                                                                                                                                                                      { description = "Open(F1开启)", data = "KEY_F1", hover = "默认按住F1拖动" },
-                                                                                                                                                                      { description = "F2", data = "KEY_F2", hover = "按住F2拖动" },
-                                                                                                                                                                      { description = "F3", data = "KEY_F3", hover = "按住F3拖动" },
-                                                                                                                                                                      { description = "F4", data = "KEY_F4", hover = "按住F4拖动" },
-                                                                                                                                                                      { description = "F5", data = "KEY_F5", hover = "按住F5拖动" },
-                                                                                                                                                                      { description = "F6", data = "KEY_F6", hover = "按住F6拖动" },
-                                                                                                                                                                      { description = "F7", data = "KEY_F7", hover = "按住F7拖动" },
-                                                                                                                                                                      { description = "F8", data = "KEY_F8", hover = "按住F8拖动" },
-                                                                                                                                                                      { description = "F9", data = "KEY_F9", hover = "按住F9拖动" }, }, "KEY_F1")
-
---configuration_options[#configuration_options + 1] = AddConfigOption("EASYSWITCH", "Easy switch(快捷开关)", "After opening, you can open the bigbag quickly", { { description = "Close", data = false, hover = "关闭快捷开关" }, { description = "O", data = "KEY_O", hover = "使用快捷键O" }, { description = "0", data = "KEY_0", hover = "使用快捷键0" }, { description = "F1", data = "KEY_F1", hover = "使用快捷键F1" }, { description = "F2", data = "KEY_F2", hover = "使用快捷键F2" }, { description = "F3", data = "KEY_F3", hover = "使用快捷键F3" }, { description = "F4", data = "KEY_F4", hover = "使用快捷键F4" }, { description = "F5", data = "KEY_F5", hover = "使用快捷键F5" }, { description = "F6", data = "KEY_F6", hover = "使用快捷键F6" }, { description = "F7", data = "KEY_F7", hover = "使用快捷键F7" }, { description = "F8", data = "KEY_F8", hover = "使用快捷键F8" }, { description = "F9", data = "KEY_F9", hover = "使用快捷键F9" }, }, "KEY_O")
-configuration_options[#configuration_options + 1] = AddOption("BAGINBAG", "Bag in bag(包中包)", "Bag in bag", false)
-
----翅膀背包
-configuration_options[#configuration_options + 1] = AddOptionHeader("翅膀背包")
-configuration_options[#configuration_options + 1] = AddOption("wingpack_switch", "制作翅膀背包开关", "是否可以制作翅膀背包", false)
-configuration_options[#configuration_options + 1] = AddOption("wingpack_equip_slot", "放在额外背包栏", "开始则放在额外背包栏\n关闭放在身体栏", false)
 
 configuration_options[#configuration_options + 1] = AddOptionHeader("月亮控制书籍")
 configuration_options[#configuration_options + 1] = AddOption("add_moon_book_switch", "月亮控制相关书籍开关", "是否可以制作月亮控制相关书籍", false)

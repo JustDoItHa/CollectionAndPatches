@@ -524,24 +524,6 @@ if IsServer then
             ---------蜂蜜
             lureplantbulb = {max = 0, reclean = 3},
             ---------食人花种子
-            cbdz0 = {max = 0, reclean = 3},
-            ---------神话羽翼
-            cbdz1 = {max = 0, reclean = 3},
-            ---------神话羽翼
-            cbdz2 = {max = 0, reclean = 3},
-            ---------神话羽翼
-            cbdz3 = {max = 0, reclean = 3},
-            ---------神话羽翼
-            cbdz4 = {max = 0, reclean = 3},
-            ---------神话羽翼
-            cbdz5 = {max = 0, reclean = 3},
-            ---------神话羽翼
-            cbdz6 = {max = 0, reclean = 3},
-            ---------神话羽翼
-            cbdz7 = {max = 0, reclean = 3},
-            ---------神话羽翼
-            cbdz8 = {max = 0, reclean = 3},
-            ---------神话羽翼
             nightmare_timepiece = {max = 0, reclean = 3},
             ---------远古徽章
             purple_gourd = {max = 3, reclean = 3},
