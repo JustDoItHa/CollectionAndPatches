@@ -423,19 +423,11 @@ if GetModConfigData("epic_health_bar_switch") then
     modimport("modules/epic_healthbar/epic_healthbar_main.lua")
 end
 
---超大便携箱子
-if GetModConfigData("bigbox_switch") then
-    TUNING.MONITOR_CHESTS = TUNING.MONITOR_CHESTS or {}
-    TUNING.MONITOR_CHESTS._big_box = true
-    TUNING.MONITOR_CHESTS._big_box_chest = true
-
-    modimport("scripts/huge_box_main.lua")
-end
-
 --月亮书籍
 if GetModConfigData("add_moon_book_switch") then
     modimport("scripts/moon_book_main.lua")
 end
+
 --嫦娥mod物品
 if GetModConfigData("mod_change_part_switch") then
     modimport("cn/mod_change_part_strings.lua")
@@ -508,7 +500,6 @@ end
 if GetModConfigData("dock_kit_enhance_switch") then
     modimport("scripts/dock_kit_main.lua")
 end
-
 
 --萝卜冰箱
 if GetModConfigData("venus_icebox_switches") then
@@ -763,7 +754,7 @@ if GetModConfigData("beta_function_switch") then
     --    modimport("scripts/the_lamb_patches")
     --end
 
-    ---世界流速防篡改
+    ---世界流速防篡改 所有世界都要判断
     if GetModConfigData("world_time_speed_to_normal") then
         AddPrefabPostInit("world", function(inst)
             --if not TheWorld.ismastersim then

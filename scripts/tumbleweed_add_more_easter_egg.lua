@@ -8,7 +8,6 @@ end
 STRINGS.TUMBLEWEEDANNOUNCE_MOD= {
     QIAN="【",
     MSZF = "】在开风滚草时得到了【猫神祝福】", --猫神祝福
-    CSCK = "】在开风滚草时遇到了【仓鼠仓库】", --仓鼠仓库
     YDBY = "】在开风滚草时遇到了【盐都不盐了的诅咒】", --盐都不盐了的诅咒
 }
 ----------------生成各种怪圈(玩家,预置物列表,公告)-----------------
@@ -90,13 +89,6 @@ if GetModConfigData("interesting_tumbleweed_switch") and type(tumbleweed_item_ra
                     {item="catback",num=3,radius=4},--小猫包
                 }
                 spawnCircleItem(picker,spawnLoot,"MSZF")
-            end},
-            --大箱子
-            {chance = 0.001,pickfn = function(inst,picker)
-                local spawnLoot={
-                    {item="_big_box",num=3,radius=4},--大箱子
-                }
-                spawnCircleItem(picker,spawnLoot,"CSCK")
             end},
         },
         multiple = tumbleweed_add_more_easter_egg_multiple_l, --倍率(选填，不填默认为1)

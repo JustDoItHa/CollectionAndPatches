@@ -1524,26 +1524,6 @@ configuration_options[#configuration_options + 1] = AddOptionHeader("翅膀背�
 configuration_options[#configuration_options + 1] = AddOption("wingpack_switch", "制作翅膀背包开关", "是否可以制作翅膀背包", false)
 configuration_options[#configuration_options + 1] = AddOption("wingpack_equip_slot", "放在额外背包栏", "开始则放在额外背包栏\n关闭放在身体栏", false)
 
----海上箱子
-configuration_options[#configuration_options + 1] = AddOptionHeader("超大容量便携箱子")
-configuration_options[#configuration_options + 1] = AddOption("bigbox_switch", "制作超大容量便携箱子开关", "是否可以制作超大容量便携箱子", false)
-configuration_options[#configuration_options + 1] = AddOption("BIGBOX_ONLY_IN_TUMBLEWEED", "只能在风滚草中开出来", "制作栏制作不了，只能在风滚草中开出来", false)
-
-configuration_options[#configuration_options + 1] = AddConfigOption("container_removable", Language_cn and "容器 UI 可以移动" or "The container UI can be moved", "警告：万万不可和同类功能的模组一起开启！！！\n如果有同类模组请关闭该选项。",
-        { option(Language_cn and "开启" or "Open", true, ""),
-          option(Language_cn and "关闭" or "Close", false, ""), }, false)
-configuration_options[#configuration_options + 1] = AddConfigOption("SET_HUGE_BOX_PRESERVER_VALUE", Language_cn and "设置保鲜效果" or "Set fresh-keeping effect", "",
-        { option(Language_cn and "关闭" or "Close", -1, ""),
-          option("0.5", 0.5, Language_cn and "冰箱的保鲜效果" or "The preservation effect of refrigerator"),
-          option("0.25", 0.25, Language_cn and "盐盒的保鲜效果" or "The preservation effect of salt box"),
-          option("0.1", 0.1, Language_cn and "冰箱保鲜效果的5倍" or "Five times as effective as a refrigerator"),
-          option("0", 0, Language_cn and "永久保鲜" or "Permanent preservation"),
-          option("-0.5", -0.5, Language_cn and "返鲜。参考：锡鱼罐返鲜效果为-0.333" or "Return fresh. Reference: Fresh return effect of tin fish can is -0.333"),
-          option("-4", -4, Language_cn and "返鲜。参考：锡鱼罐返鲜效果为-0.333" or "Return fresh. Reference: Fresh return effect of tin fish can is -0.333"),
-          option("-16", -16, Language_cn and "返鲜。参考：锡鱼罐返鲜效果为-0.333" or "Return fresh. Reference: Fresh return effect of tin fish can is -0.333"),
-        }, -1)
-configuration_options[#configuration_options + 1] = AddOption("HUGE_BOX_FRESH_RESIST", "Fresh Resist (防孢子云破坏)", "防止包裹内物品新鲜度被孢子云破坏.", false)
-
 configuration_options[#configuration_options + 1] = AddOptionHeader("月亮控制书籍")
 configuration_options[#configuration_options + 1] = AddOption("add_moon_book_switch", "月亮控制相关书籍开关", "是否可以制作月亮控制相关书籍", false)
 configuration_options[#configuration_options + 1] = AddConfigOption("moon_book_language", "语言/Language", "", { { description = "中文", data = "zhs", hover = "" }, { description = "English", data = "en", hover = "" } }, "zhs")
