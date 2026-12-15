@@ -38,7 +38,7 @@ local function modenable(name)
 
     return false
 end
---- 抄的
+
 function keepNDecimalPlaces(decimal, n)
     -----------------------四舍五入保留n位小数的代码
     if type(decimal) ~= "number" then
