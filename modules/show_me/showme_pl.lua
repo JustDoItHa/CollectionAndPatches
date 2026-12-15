@@ -98,7 +98,7 @@ FOOD_TAGS = { --"dried" and "precook" are excluded.
 	flour = "mąka", --flour
 	
 	--Chocolate
-	cacao_cooked == "Prażone ziarna kakaowca",
+	cacao_cooked = "Prażone ziarna kakaowca",
 }
 
 

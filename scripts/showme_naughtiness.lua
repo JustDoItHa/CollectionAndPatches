@@ -1,14 +1,23 @@
-local _G = GLOBAL
 
 local function showme_nhact(player)
-	local smstr = _G.TheWorld.components.kramped:GetDebugString()
+	if not player or not player.GUID then
+		return
+	end
+	local kramped = _G.TheWorld and _G.TheWorld.components and _G.TheWorld.components.kramped
+	if not kramped or not kramped.GetDebugString then
+		return
+	end
+	local smstr = kramped:GetDebugString()
+	if type(smstr) ~= "string" then
+		return
+	end
 	local tonumber = _G.tonumber
 
-	local i = string.find(smstr, "Player " .. player.GUID)
+	local i = string.find(smstr, "Player " .. player.GUID, 1, true)
 	if not i or i <= 0 then return end
-	local s = string.find(smstr,"Actions: ", i + 7)
+	local s = string.find(smstr,"Actions: ", i + 7, true)
 	if not s or s <= 0 then return end
-	local e = string.find(smstr,",", s + 8)
+	local e = string.find(smstr,",", s + 8, true)
 	if not e or e <= 0 or e + 1 > #smstr then return end
 	local v = string.sub(smstr, s+9, e-1)
 	if not v or v == "" then return end
@@ -16,10 +25,12 @@ local function showme_nhact(player)
 	if #ary ~= 2 or tostring(tonumber(ary[1])) ~= ary[1] or tostring(tonumber(ary[2])) ~= ary[2] then return end
 
 	local cur = tonumber(ary[1])
-	if player.actions_cur < cur then 
+	if (player.actions_cur or 0) < cur then
 		local str = string.format(" 淘气值：%d / %d ",cur, tonumber(ary[2]))
 		-- 淘气值增加
-		player.components.talker:Say(str)
+		if player.components and player.components.talker then
+			player.components.talker:Say(str)
+		end
 	end
 
 	player.actions_max = tonumber(ary[2])
@@ -33,4 +44,3 @@ AddPrefabPostInit("world", function(self)
         inst:ListenForEvent("killed", showme_nhact, player)
     end)
 end)
-

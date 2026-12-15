@@ -81,13 +81,11 @@ local show_food_units = tonumber(GetModConfigData("show_food_units",true)) or -1
 if show_food_units == -1 then
 	show_food_units = tonumber(GetModConfigData("show_food_units")) or 0
 end
-print('show_food_units',show_food_units,GetModConfigData("show_food_units",true),GetModConfigData("show_food_units"))
 
 local show_uses = tonumber(GetModConfigData("show_uses",true)) or -1
 if show_uses == -1 then
 	show_uses = tonumber(GetModConfigData("show_uses")) or 0
 end
-print('show_uses',show_uses,GetModConfigData("show_uses",true),GetModConfigData("show_uses"))
 
 -- local chestR = tonumber(GetModConfigData('chestR',true)) or -1
 -- if chestR == -1 then
@@ -118,6 +116,7 @@ local show_nutrients = GetModConfigData("show_nutrients")
 local show_fuel = GetModConfigData("show_fuel")
 local show_fueled = GetModConfigData("show_fueled")
 local show_planar_resist = GetModConfigData("show_planar_resist")
+local SHOW_CROP_STRESS = GetModConfigData("T_crop")
 
 local MY_STRINGS =
 {
@@ -779,10 +778,16 @@ local function GetPrefabFancyName(prefab)
 	local name = _G.STRINGS.NAMES[string.upper(product)]
 	if name == nil then	--如果NAMES获取不到就获取一个prefab的对象, 为解决部分在容器里不显示中文的问题
 		local item = _G.SpawnPrefab(prefab)
-		if item and item.GetDisplayName then
-			name = string.gsub(item:GetDisplayName(), "\n", "")	--通过对象获取 GetDisplayName
-			if name then
-				_G.STRINGS.NAMES[string.upper(product)] = name	--保存到 NAMES 里
+		if item then
+			local displayname = item.GetDisplayName and item:GetDisplayName()
+			if displayname then
+				name = string.gsub(displayname, "\n", "")	--通过对象获取 GetDisplayName
+				if name then
+					_G.STRINGS.NAMES[string.upper(product)] = name	--保存到 NAMES 里
+				end
+			end
+			if item.Remove then
+				item:Remove()	--临时生成的展示实体使用后立即清理，避免实体泄漏
 			end
 		end
 	end
@@ -937,22 +942,45 @@ if not need_show_hp then
 	MY_DATA.hp.hidden = true
 end
 
-local SHOWME_STRINGS_EN_OLD;
+local SHOWME_DEFAULT_TABLES
 function UpdateNewLanguage()
-	--print(MY_STRINGS_OVERRIDE)
+	--兼容两种语言覆盖表格式: {key=val} 和 {{key=val}, ...}
 	if MY_STRINGS_OVERRIDE ~= nil then --Меняем локальный перевод (в т.ч. для хоста).
 		for k,tr in pairs(MY_STRINGS_OVERRIDE) do
-			local data = MY_DATA[k]
-			if data ~= nil then
-				data.desc = tr
-				--else MY_STRINGS[k] = {tr}
+			if type(tr) == "table" then
+				for mk,mv in pairs(tr) do
+					local data = MY_DATA[mk]
+					if data ~= nil then
+						data.desc = mv
+					end
+				end
+			else
+				local data = MY_DATA[k]
+				if data ~= nil then
+					data.desc = tr
+				end
 			end
 		end
 	end
-	--print(MY_STRINGS.aggro[1])
-	for k,v in pairs(SHOWME_STRINGS_EN_OLD) do
-		if not SHOWME_STRINGS[k] then
-			SHOWME_STRINGS[k] = v
+	--语言包未翻译到的条目回退到默认表，避免覆盖默认表后缺失词条
+	if SHOWME_DEFAULT_TABLES then
+		local tables = {
+			{ old = SHOWME_DEFAULT_TABLES.SHOWME_STRINGS, new = SHOWME_STRINGS },
+			{ old = SHOWME_DEFAULT_TABLES.FOOD_TAGS, new = FOOD_TAGS },
+			{ old = SHOWME_DEFAULT_TABLES.INTERNAL_TIMERS, new = INTERNAL_TIMERS },
+			{ old = SHOWME_DEFAULT_TABLES.INTERNAL_STAGES, new = INTERNAL_STAGES },
+			{ old = SHOWME_DEFAULT_TABLES.STRESS_TAGS, new = STRESS_TAGS },
+			{ old = SHOWME_DEFAULT_TABLES.OTHER_TAGS, new = OTHER_TAGS },
+			{ old = SHOWME_DEFAULT_TABLES.OTHER_TITLES, new = OTHER_TITLES },
+		}
+		for _,pair in ipairs(tables) do
+			if pair.old and pair.new then
+				for k,v in pairs(pair.old) do
+					if pair.new[k] == nil then
+						pair.new[k] = v
+					end
+				end
+			end
 		end
 	end
 end
@@ -979,7 +1007,15 @@ do --适配语言
 			return
 		end
 		lang = lang:lower()
-		SHOWME_STRINGS_EN_OLD = SHOWME_STRINGS;
+		SHOWME_DEFAULT_TABLES = {
+			SHOWME_STRINGS = SHOWME_STRINGS,
+			FOOD_TAGS = FOOD_TAGS,
+			INTERNAL_TIMERS = INTERNAL_TIMERS,
+			INTERNAL_STAGES = INTERNAL_STAGES,
+			STRESS_TAGS = STRESS_TAGS,
+			OTHER_TAGS = OTHER_TAGS,
+			OTHER_TITLES = OTHER_TITLES,
+		}
 		if support_languages[lang] ~= nil then
 			if support_languages[lang] ~= true then --алиас
 				lang = support_languages[lang]
@@ -1222,6 +1258,7 @@ if TheNet and TheNet:GetIsServer() then
 	--_G.arr(mod_names)
 
 	local cooking = require("cooking")
+	local UpvalueHacker = require("tools/upvaluehacker")
 
 	local ing = cooking.ingredients
 
@@ -1264,7 +1301,7 @@ if TheNet and TheNet:GetIsServer() then
 			modifier = modifier * TUNING.PERISH_WET_MULT
 		end
 
-		if ww.temperature < 0 then
+		if ww and ww.temperature < 0 then
 			if inst:HasTag("frozen") and not c.perishable.frozenfiremult then
 				modifier = TUNING.PERISH_COLD_FROZEN_MULT
 			else
@@ -1276,68 +1313,7 @@ if TheNet and TheNet:GetIsServer() then
 			modifier = modifier * TUNING.PERISH_FROZEN_FIRE_MULT
 		end
 
-		if ww.temperature > TUNING.OVERHEAT_TEMP then
-			modifier = modifier * TUNING.PERISH_SUMMER_MULT
-		end
-
-		if c.perishable.localPerishMultiplyer then
-			modifier = modifier * c.perishable.localPerishMultiplyer
-		end
-
-		modifier = modifier * TUNING.PERISH_GLOBAL_MULT
-
-		local old_val = c.perishable.perishremainingtime
-		if old_val ~= nil then
-			local delta = old_val / modifier
-			if delta ~= nil then --and delta >= 0 then
-				if delta < 0 and c.perishable.perishtime and c.perishable.perishtime > 0 then --modifier < 0 !
-					return delta, (c.perishable.perishremainingtime - c.perishable.perishtime) / modifier;
-				end
-				return delta
-			end
-		end
-	end
-
-	local function old_v38_GetPerishTime(inst,c)
-		local modifier = 1
-		local owner = c.inventoryitem and c.inventoryitem.owner or nil
-		if owner == nil and c.occupier ~= nil then
-			owner = c.occupier:GetOwner() --Для птичек?
-		end
-
-		if owner ~= nil then
-			if owner:HasTag("fridge") then
-				if inst:HasTag("frozen") and not owner:HasTag("nocool") and not owner:HasTag("lowcool") then
-					modifier = TUNING.PERISH_COLD_FROZEN_MULT
-				else
-					modifier = TUNING.PERISH_FRIDGE_MULT
-				end
-			elseif owner:HasTag("spoiler") then
-				modifier = TUNING.PERISH_GROUND_MULT
-				--elseif owner:HasTag("cage") and inst:HasTag("small_livestock") then
-				--	modifier = TUNING.PERISH_CAGE_MULT
-			end
-		else
-			modifier = TUNING.PERISH_GROUND_MULT
-		end
-
-		if inst:GetIsWet() then
-			modifier = modifier * TUNING.PERISH_WET_MULT
-		end
-
-		if ww.temperature < 0 then
-			if inst:HasTag("frozen") and not c.perishable.frozenfiremult then
-				modifier = TUNING.PERISH_COLD_FROZEN_MULT
-			else
-				modifier = modifier * TUNING.PERISH_WINTER_MULT
-			end
-		end
-
-		if c.perishable.frozenfiremult then
-			modifier = modifier * TUNING.PERISH_FROZEN_FIRE_MULT
-		end
-
-		if ww.temperature > TUNING.OVERHEAT_TEMP then
+		if ww and ww.temperature > TUNING.OVERHEAT_TEMP then
 			modifier = modifier * TUNING.PERISH_SUMMER_MULT
 		end
 
@@ -1519,16 +1495,95 @@ if TheNet and TheNet:GetIsServer() then
 
 	local function IsUselessTimer(prefab,name)
 		local data = USELESS_TIMERS[prefab]
-		if not data then
-			return USELESS_TIMERS.all[name]
-		end
-		if data == name then
+		if type(data) == "string" and data == name then
 			return true
 		end
-		if type(data) == 'table' and data[name] then
+		if type(data) == "table" and data[name] then
 			return true
 		end
 		return USELESS_TIMERS.all[name]
+	end
+
+	local function add_growable_info(c)
+		if c.growable and c.growable.GetStage then
+			local g = c.growable
+			local t = (g.pausedremaining ~= nil and math.max(0, math.floor(g.pausedremaining)))
+					or (g.targettime ~= nil and math.floor(g.targettime - _G.GetTime()))
+					or nil
+			if t then
+				local stage = g.stage ~= 1 and tonumber(g.stage) or 1
+				local data = g.stages and g.stages[stage]
+				cn("growable", data and data.name or stage, round2(t), g.pausedremaining ~= nil and 1 or 0)
+			end
+		end
+	end
+
+	local function add_sanityaura_info(item, viewer, c)
+		if c.sanityaura then
+			local s = c.sanityaura
+			local aura_val = s.aurafn and s.aurafn(item, viewer) or s.aura
+			if aura_val then
+				if s.fallofffn then -- fallofffn but not distance
+					local fall = s.fallofffn(item, viewer, 99)
+					if fall and fall ~= 0 and (fall < 0.98 or fall > 1.02) then
+						aura_val = aura_val / fall
+					end
+				end
+				aura_val = round2(aura_val * TUNING.TOTAL_DAY_TIME * 0.125, 1)
+				if aura_val ~= 0 then
+					cn("sanityaura", aura_val)
+				end
+			end
+		end
+	end
+
+	local slingshot_ammo_data
+	local function GetSlingshotAmmoDataTable()
+		if slingshot_ammo_data == nil then
+			slingshot_ammo_data = {}
+			for i, v in pairs(_G.Prefabs) do
+				local info = v.fn and _G.debug and _G.debug.getinfo and _G.debug.getinfo(v.fn, "S")
+				if info and info.source == "scripts/prefabs/slingshotammo.lua"
+						and v.name and v.name:sub(-5) == "_proj" then
+					local ammo_data = UpvalueHacker.GetUpvalue(v.fn, "data")
+					if ammo_data ~= nil and type(ammo_data) == "table" then
+						slingshot_ammo_data[ammo_data.name] = ammo_data
+					end
+				end
+			end
+		end
+		return slingshot_ammo_data
+	end
+
+	local food_buff_cache = {}
+	local food_buff_cache_ready = false
+	local function GetFoodBuffs(prefab)
+		if not food_buff_cache_ready then
+			food_buff_cache_ready = true
+			for _, struct in pairs(cooking.recipes) do
+				if type(struct) == "table" then
+					for food, v in pairs(struct) do
+						if type(v) == "table" and v.prefabs then
+							local list = food_buff_cache[food]
+							if not list then
+								list = {}
+								food_buff_cache[food] = list
+							end
+							list[#list + 1] = v.prefabs
+						end
+					end
+				end
+			end
+		end
+		return food_buff_cache[prefab]
+	end
+
+	local battlesong_song_defs
+	local function GetBattlesongSongDefs()
+		if battlesong_song_defs == nil then
+			battlesong_song_defs = require("prefabs/battlesongdefs").song_defs
+		end
+		return battlesong_song_defs
 	end
 
 	--Основная функция получения описания.
@@ -1541,7 +1596,6 @@ if TheNet and TheNet:GetIsServer() then
 		local c=item.components
 		local has_owner = false --Выводим инфу о владельце лишь ОДИН раз!
 		local o_t = OTHER_TITLES
-	local UpvalueHacker = require("tools/upvaluehacker")
 		-- local ftime =  function (seconds)	--时间格式化
 		-- local minutes = math.floor(seconds / 60)
 		-- seconds = seconds % 60
@@ -1606,8 +1660,8 @@ if TheNet and TheNet:GetIsServer() then
 					has_owner = true
 				end
 				if c.follower.maxfollowtime then	--最大跟随时间
-					mx = c.follower.maxfollowtime
-					cur = math.floor(c.follower:GetLoyaltyPercent()*mx+0.5)
+					local mx = c.follower.maxfollowtime
+					local cur = math.floor(c.follower:GetLoyaltyPercent()*mx+0.5)
 					if cur>0 then
 						cn("loyal",cur,mx)
 					end
@@ -1689,33 +1743,8 @@ if TheNet and TheNet:GetIsServer() then
 					end
 				end
 			end
-			if c.growable and c.growable.GetStage then
-				local g = c.growable
-				local t = (g.pausedremaining ~= nil and math.max(0, math.floor(g.pausedremaining)))
-						or (g.targettime ~= nil and math.floor(g.targettime - _G.GetTime()))
-						or nil
-				if t then
-					local stage = g.stage ~= 1 and tonumber(g.stage) or 1;
-					local data = g.stages and g.stages[stage];
-					cn("growable",data and data.name or stage,round2(t),g.pausedremaining ~= nil and 1 or 0);
-				end
-			end
-			if c.sanityaura then
-				local s = c.sanityaura;
-				local aura_val = s.aurafn and s.aurafn(item, viewer) or s.aura
-				if aura_val then
-					if s.fallofffn then -- fallofffn but not distance
-						local fall = s.fallofffn(item, viewer, 99)
-						if fall and fall ~= 0 and (fall < 0.98 or fall > 1.02) then
-							aura_val = aura_val / fall;
-						end
-					end
-					aura_val = round2(aura_val * TUNING.TOTAL_DAY_TIME * 0.125,1) --240 hardcoded. I'm not sure what it is
-					if aura_val ~= 0 then
-						cn("sanityaura",aura_val)
-					end
-				end
-			end
+			add_growable_info(c)
+			add_sanityaura_info(item, viewer, c)
 		else --elseif prefab~="rocks" and prefab~="flint" then --No rocks and flint
 			--Part 1: primary info
 			--烹饪锅
@@ -1731,17 +1760,7 @@ if TheNet and TheNet:GetIsServer() then
 				cn("cooldown", timer)
 			end
 			--成长
-			if c.growable and c.growable.GetStage then
-				local g = c.growable
-				local t = (g.pausedremaining ~= nil and math.max(0, math.floor(g.pausedremaining)))
-						or (g.targettime ~= nil and math.floor(g.targettime - _G.GetTime()))
-						or nil
-				if t then
-					local stage = g.stage ~= 1 and tonumber(g.stage) or 1;
-					local data = g.stages and g.stages[stage];
-					cn("growable",data and data.name or stage,round2(t),g.pausedremaining ~= nil and 1 or 0);
-				end
-			end
+			add_growable_info(c)
 			--Part 2: secondary info
 			if item_info_mod == 0 then
 				if c.armor and c.armor.absorb_percent and type(c.armor.absorb_percent)=="number" then
@@ -1870,22 +1889,7 @@ if TheNet and TheNet:GetIsServer() then
 					cn("sanity",-_G.TUNING.SANITY_TINY,1)
 				end
 			end
-			if c.sanityaura then
-				local s = c.sanityaura;
-				local aura_val = s.aurafn and s.aurafn(item, viewer) or s.aura
-				if aura_val then
-					if s.fallofffn then -- fallofffn but not distance
-						local fall = s.fallofffn(item, viewer, 99)
-						if fall and fall ~= 0 and (fall < 0.98 or fall > 1.02) then
-							aura_val = aura_val / fall;
-						end
-					end
-					aura_val = round2(aura_val * TUNING.TOTAL_DAY_TIME * 0.125,1)
-					if aura_val ~= 0 then
-						cn("sanityaura",aura_val)
-					end
-				end
-			end
+			add_sanityaura_info(item, viewer, c)
 			if c.equippable and c.equippable.walkspeedmult and c.equippable.walkspeedmult ~= 1 then
 				local added_speed = math.floor((c.equippable.walkspeedmult - 1)*100+0.5)
 				cn("speed",added_speed)
@@ -2009,44 +2013,40 @@ if TheNet and TheNet:GetIsServer() then
 						end
 					end
 					--Warly effects
-					for _,struct in pairs(cooking.recipes) do
-						for food,v in pairs(struct) do
-							if food == prefab then
-								if not v.prefabs then
-									break
-								end
-								for i,buff_name in ipairs(v.prefabs) do
-									local duration = nil
-									local power = nil
-									local data = KNOWN_BUFFS[buff_name]
-									if data then
-										if type(data.duration) == 'function' then
-											duration = data.duration()
-										else
-											duration=TUNING[data.duration]
-										end
-										if data.power then
-											power=TUNING[data.power]
-										end
-										if data.shift and data.power then
-											power = power + 1
-										end
-										buff_name = data.name
+					local food_buffs = GetFoodBuffs(prefab)
+					if food_buffs then
+						for _, buffs in ipairs(food_buffs) do
+							for i, buff_name in ipairs(buffs) do
+								local duration = nil
+								local power = nil
+								local data = KNOWN_BUFFS[buff_name]
+								if data then
+									if type(data.duration) == 'function' then
+										duration = data.duration()
 									else
-										local up = buff_name:upper();
-										duration = TUNING[up .. '_DURATION']
-										power = TUNING[up .. '_MULTIPLIER'] or TUNING[up .. '_MODIFIER']
-										if buff_name:find("buff_",1,true) == 1 then
-											buff_name = buff_name:sub(6)
-										end
-										if buff_name:find("buff",#buff_name-3,true) then
-											buff_name = buff_name:sub(1,#buff_name-4)
-										end
+										duration=TUNING[data.duration]
 									end
-									if duration then
-										duration = round2(duration / TUNING.TOTAL_DAY_TIME,1)
-										cn("buff",buff_name,duration,power)
+									if data.power then
+										power=TUNING[data.power]
 									end
+									if data.shift and data.power then
+										power = power + 1
+									end
+									buff_name = data.name
+								else
+									local up = buff_name:upper();
+									duration = TUNING[up .. '_DURATION']
+									power = TUNING[up .. '_MULTIPLIER'] or TUNING[up .. '_MODIFIER']
+									if buff_name:find("buff_",1,true) == 1 then
+										buff_name = buff_name:sub(6)
+									end
+									if buff_name:find("buff",#buff_name-3,true) then
+										buff_name = buff_name:sub(1,#buff_name-4)
+									end
+								end
+								if duration then
+									duration = round2(duration / TUNING.TOTAL_DAY_TIME,1)
+									cn("buff",buff_name,duration,power)
 								end
 							end
 						end
@@ -2091,7 +2091,7 @@ if TheNet and TheNet:GetIsServer() then
 				end
 			end
 			if item_info_mod == 0 and c.healer then
-				local heal = round2(c.healer.health,1)
+				local heal = c.healer.health and round2(c.healer.health,1) or 0
 				if heal == 0 then
 					if prefab == 'spider_healer_item' then
 						heal = TUNING.HEALING_MEDSMALL
@@ -2223,6 +2223,7 @@ if TheNet and TheNet:GetIsServer() then
 					local FueledTime = DataTimerFn(c.fueled.currentfuel)
 					local FueledDay = tostring(round2(c.fueled.currentfuel / TUNING.TOTAL_DAY_TIME,1))
 					local FDays = SHOWME_STRINGS.days
+					local s_fval
 					if show_fueled == 1 then	--根据配置，显示不同的样式
 						s_fval = o_t.fueled..FueledTime
 					elseif show_fueled == 2 then
@@ -2285,28 +2286,10 @@ if TheNet and TheNet:GetIsServer() then
 			end
 			--弹弓弹药
 			if item:HasTag("slingshotammo") then
-				local SLINGSHOT_AMMO_DATA = {}	--创建表
-				for i,v in pairs(_G.Prefabs) do		--获取官方Prefab
-					if v.fn and _G.debug.getinfo(v.fn, "S").source == "scripts/prefabs/slingshotammo.lua" then		--Prefab 的Fn
-						if v.name:sub(-5) == "_proj" then
-							--table.insert(ammo_prefabs, Prefab(name, function() return fn(data) end, assets, prefabs))  --新
-							--table.insert(ammo_prefabs, Prefab(v.name.."_proj", function() return projectile_fn(v) end, assets, prefabs))  --旧
-							local ammo_data = UpvalueHacker.GetUpvalue(v.fn, "data") --"v" > "data"
-							if ammo_data ~= nil and type(ammo_data) == "table" then
-								SLINGSHOT_AMMO_DATA[ammo_data.name] = ammo_data
-							end
-						end
-					end
-				end
-
-				local function GetSlingshotAmmoData(inst)
-					return SLINGSHOT_AMMO_DATA[prefab]
-				end
-				local ammo_data = GetSlingshotAmmoData(ammo)
+				local ammo_data = GetSlingshotAmmoDataTable()[prefab]
 				if ammo_data ~= nil then
 					if ammo_data.damage ~= nil then cn("dmg", ammo_data.damage) end
 					if ammo_data.planar ~= nil then cn("basedmg", ammo_data.planar) end
-
 				end
 			end
 			--if item:HasTag("book") then
@@ -2456,7 +2439,7 @@ if TheNet and TheNet:GetIsServer() then
 			end
 
 			if item:HasTag("battlesong") then	--女武神书
-				local song_tunings = require("prefabs/battlesongdefs").song_defs
+				local song_tunings = GetBattlesongSongDefs()
 				if item.songdata == song_tunings.battlesong_durability then
 					table.insert(desc_table, "@"..string.format(o_t.bs_dy, (1 - TUNING.BATTLESONG_DURABILITY_MOD) * 100).."%")
 				elseif item.songdata == song_tunings.battlesong_healthgain then
@@ -2603,8 +2586,7 @@ if TheNet and TheNet:GetIsServer() then
 				cn("friendlevels",round2(c.friendlevels.level,0))
 			end
 			--Stress points 新版耕地农作物状态显示
-			local TS_crop = GetModConfigData("T_crop")
-			if TS_crop then
+			if SHOW_CROP_STRESS then
 				if c.farmplantstress and c.farmplantstress.stress_points then
 					cn("stress",c.farmplantstress.stress_points)
 					if c.farmplantstress.stressors_testfns then
@@ -3013,16 +2995,20 @@ do
 		if c == nil then --没有本地玩家或 classified
 			return ""
 		end
+		local hint = c.showme_hint2
+		if type(hint) ~= "string" then
+			return ""
+		end
 		--c.showme_hint
-		local i = string.find(c.showme_hint2,';',1,true)
+		local i = string.find(hint,';',1,true)
 		if i == nil then --字符串格式不正确情况下
 			return ""
 		end
-		local guid = _G.tonumber(c.showme_hint2:sub(1,i-1))
+		local guid = _G.tonumber(hint:sub(1,i-1))
 		if guid ~= inst.GUID then --guid不匹配 (或nil情况下)
 			return ""
 		end
-		return c.showme_hint2:sub(i+1)
+		return hint:sub(i+1)
 	end
 	if CLIENT_SIDE then
 		--patching Get Display Name. Нужно только клиенту.
@@ -3069,6 +3055,9 @@ do
 		local save_target
 		local last_check_time = 0 --最后一次查看时间, 每 2 秒过期一次。
 		local LOCAL_STRING_CACHE = {} --字符串的表，以免每次都计算替换（虽然会耗点内存）
+		local function FindHoverParent(w)
+			return w.parent and (w.parent.item or FindHoverParent(w.parent)) or nil
+		end
 		AddClassPostConstruct("widgets/hoverer",function(hoverer) --hoverer=self
 			local old_SetString = hoverer.text.SetString
 			local _debug_info = ''
@@ -3102,10 +3091,7 @@ do
 					-- target = target.widget ~= nil and target.widget.parent ~= nil and target.widget.parent.parent ~= nil and target.widget.parent.parent.item
 					-- end
 					--使用递归以免以后有N层parent
-					local function par(w)
-						return w.parent and (w.parent.item or par(w.parent)) or nil
-					end
-					target = target.widget ~= nil and par(target.widget)
+					target = target.widget ~= nil and FindHoverParent(target.widget)
 				else
 					target = _G.TheInput:GetWorldEntityUnderMouse()
 				end

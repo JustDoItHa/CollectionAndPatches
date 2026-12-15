@@ -119,7 +119,7 @@ FOOD_TAGS = { --"dried" and "precook" are excluded.
 	--Camp Cuisine: Re-Lunched
 	bulb = "螢光果", spices = "香料", challa = "哈拉麵包", flour = "麵粉",
 	--Chocolate
-	cacao_cooked == "可可",
+	cacao_cooked = "可可",
 }
 
 INTERNAL_TIMERS = {

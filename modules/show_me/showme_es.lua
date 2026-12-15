@@ -120,7 +120,7 @@ FOOD_TAGS = { --"seco" and "precocido" are excluded.
 	flour = "harina", --flour
 	
 	--Chocolate
-	cacao_cooked == "cacao cocido",
+	cacao_cooked = "cacao cocido",
 }
 
 UpdateNewLanguage()

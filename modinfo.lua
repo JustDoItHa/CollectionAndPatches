@@ -1015,6 +1015,8 @@ configuration_options[#configuration_options + 1] = AddConfigOption("show_planar
                                                                                                                                                              { description = "开启", data = true, hover = "攻击力: 68 ( 位抗: 41.3 )" }, }, true)
 
 configuration_options[#configuration_options + 1] = AddOption("T_crop", "农作物状态显示", "例如缺肥料、水分、家族、有杂草等，成长计时不受影响", true)
+configuration_options[#configuration_options + 1] = AddOption("Show_range", "显示范围指示圈", "显示避雷针、海洋树柱等物品的范围指示圈", true)
+configuration_options[#configuration_options + 1] = AddOption("Show_naughtiness", "显示顽皮值变化", "击杀生物增加淘气值时提示当前淘气值", true)
 --configuration_options[#configuration_options + 1] = AddConfigOption("naughtiness", "顽皮值", "", {{ description = "禁用", data = 0 },{ description = "", data = 1 },{ description = "", data = 2 },}, 0)
 
 

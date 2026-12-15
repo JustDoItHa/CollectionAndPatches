@@ -1,4 +1,4 @@
-local MY_STRINGS_OVERRIDE =
+MY_STRINGS_OVERRIDE =
 {
     armor = "Protecao:" , --A
     aggro = "Agressividade:" , --B
@@ -95,7 +95,7 @@ FOOD_TAGS = { --"dried" and "precook" are excluded.
     flour = "farinha", --flour
    
     --Chocolate
-    cacao_cooked == "Chocolate",
+    cacao_cooked = "Chocolate",
 }
 
 UpdateNewLanguage()

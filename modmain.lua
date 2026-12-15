@@ -407,7 +407,7 @@ if GetModConfigData("mod_change_part_switch") then
     modimport("scripts/mod_change_part_main.lua")
 end
 
---show me 不与信息显示同时开启
+--showme（不与信息显示同时开启）
 if GetModConfigData("show_me_switch") and ((not (GetModConfigData("cap_show_info_switch")) and (not modenable("666155465")))) then
     modimport("scripts/show_me.lua")
 end

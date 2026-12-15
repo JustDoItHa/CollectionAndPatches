@@ -108,7 +108,7 @@ FOOD_TAGS = { --"dried" and "precook" are excluded.
 	flour = "가루", --flour
 	
 	--Chocolate
-	cacao_cooked == "카카오",
+	cacao_cooked = "카카오",
 }
 
 STRESS_TAGS = { --https://dontstarve.fandom.com/wiki/Farm_Plant
