@@ -439,12 +439,12 @@ if GetModConfigData("show_me_switch") and ((not (GetModConfigData("cap_show_info
     modimport("scripts/show_me.lua")
 end
 
-
---容器内容显示
+--容器内容高亮一
 if GetModConfigData("container_high_light_switch") then
     modimport("scripts/container_high_light.lua")
 end
 
+--容器内容高亮二
 if GetModConfigData("container_high_light_switch_2") and (not GetModConfigData("container_high_light_switch")) then
     modimport("scripts/container_highlight_2.lua")
 end
@@ -504,11 +504,6 @@ end
 --萝卜冰箱
 if GetModConfigData("venus_icebox_switches") then
     modimport("scripts/venus_icebox_main.lua")
-end
-
-----船只大小 有错误 带待修复
-if GetModConfigData("new_boats_size_switch") then
-    modimport("scripts/newboats_main.lua")
 end
 
 --龙鳞冰炉
@@ -642,6 +637,7 @@ end
 if GetModConfigData("passer_by_switch") then
     modimport("modules/passerby/passer_by_main.lua")
 end
+
 --UI拖拽缩放
 if not TUNING.UI_DRAGGABLE_ENABLE and GetModConfigData("ui_button_badge_draggable_switch") then
     modimport("scripts/ui_button_badge_drag_main.lua")
@@ -663,6 +659,7 @@ modimport("scripts/blance_bug_fix.lua")
 --修复月台错误
 modimport("scripts/fix_moon_beast_error.lua")
 
+--跳世界数据同步及保护
 if GetModConfigData("word_migrate_drop_sync_switch") or GetModConfigData("character_word_forbidden_option") then
     modimport("scripts/word_migrate_drop.lua")
 end
