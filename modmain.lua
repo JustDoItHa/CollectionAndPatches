@@ -664,10 +664,6 @@ if GetModConfigData("word_migrate_drop_sync_switch") or GetModConfigData("charac
     modimport("scripts/word_migrate_drop.lua")
 end
 
-if GetModConfigData("wb_strengthen_switch") then
-    modimport("scripts/wb_strengthenstove.lua")
-end
-
 --- beta功能
 if GetModConfigData("beta_function_switch") then
     modimport("scripts/sgdeath.lua")

@@ -2798,20 +2798,6 @@ configuration_options[#configuration_options + 1] = AddOption("word_migrate_drop
 configuration_options[#configuration_options + 1] = AddConfigOption("character_word_forbidden_option", "禁止一些角色进入某个世界", "防止重选角色发生\n特殊服务器使用，一般选择关闭",
         { { description = "关闭", data = false }, { description = "自由配置", data = character_word_forbidden } }, false)
 
-----------------------------
---------------------------- 神秘强化炉-----------------------------
-configuration_options[#configuration_options + 1] = AddOptionHeader("神秘强化炉")
-configuration_options[#configuration_options + 1] = AddOption("wb_strengthen_switch", "总开关", "是否开启神秘强化炉", false)
-configuration_options[#configuration_options + 1] = AddConfigOption("wb_strengthen_weapon_base", "强化武器伤害强度", "",
-        { { description = "拾之无味", hover = "附魔13级近战武器伤害大约为181.01", data = 2 },
-          { description = "意气风发", hover = "附魔13级近战武器伤害大约为452.54", data = 5 },
-          { description = "傲视群雄", hover = "附魔13级近战武器伤害大约为724.07", data = 8 },
-          { description = "天下第一", hover = "附魔13级近战武器伤害大约为995.60", data = 11 },
-          { description = "神挡杀神", hover = "附魔13级近战武器伤害大约为1267.13", data = 14 },
-          { description = "天亦可灭", hover = "附魔13级近战武器伤害大约为1538.66", data = 17 } }, 8)
-
-configuration_options[#configuration_options + 1] = AddOption("wb_strengthen_increase", "启用附魔", "是否开启附魔功能", true)
-
 ---小众容器修改
 configuration_options[#configuration_options + 1] = AddOptionHeader("小众容器修改")
 configuration_options[#configuration_options + 1] = AddOption("niche_container_modification_switch", "总开关", "小众容器修改总开关", false)
