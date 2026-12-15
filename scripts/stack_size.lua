@@ -322,10 +322,6 @@ if Stack_other_objects then
     --启迪碎片
     -- AddItemStackables({"alterguardianhatshard"})
     -- end
-    if GetModConfigData("stack_more_chestupgrade_stacksize") then
-        --箱子升级组件
-        AddItemStackables({ "chestupgrade_stacksize" })
-    end
     if GetModConfigData("stack_more_shell") then
         --贝壳钟
         AddItemStackables({ "singingshell_octave3", "singingshell_octave4", "singingshell_octave5" })

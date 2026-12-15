@@ -664,18 +664,6 @@ if GetModConfigData("word_migrate_drop_sync_switch") or GetModConfigData("charac
     modimport("scripts/word_migrate_drop.lua")
 end
 
---可升级容器/箱子
-if GetModConfigData("upgrade_container_switch") then
-
-    TUNING.CAP_DEGRADABLE = GetModConfigData("DEGRADABLE")
-    TUNING.CAP_UPG_MODE = GetModConfigData("UPG_MODE")
-    TUNING.CAP_PAGEABLE = GetModConfigData("PAGEABLE")
-    TUNING.CAP_BACKPACKMODE = GetModConfigData("BACKPACKMODE")
-    TUNING.CAP_EXPENSIVE_BACKPACK = GetModConfigData("EXPENSIVE_BACKPACK")
-
-    modimport("scripts/upgrade_container_main.lua")
-end
-
 if GetModConfigData("wb_strengthen_switch") then
     modimport("scripts/wb_strengthenstove.lua")
 end
@@ -743,7 +731,7 @@ if GetModConfigData("beta_function_switch") then
         modimport("cn/hydration_strings")
     end
 
-    --the lamb
+    --the lamb 汉化
     if GetModConfigData("the_lamb_chs_language_switch") then
         modimport("cn/the_lamb_strings")
     end
