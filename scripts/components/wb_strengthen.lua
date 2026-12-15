@@ -663,7 +663,7 @@ buffs_config['knockback'] = {
                     end
                     if #creatures > 0 then
                         inst:DoTaskInTime(10 * FRAMES, config.timeoutrepel, creatures,
-                                inst:DoPeriodicTask(0, config.updaterepel, nil, x, z, creatures, rad))
+                                inst:DoPeriodicTask(0.2, config.updaterepel, nil, x, z, creatures, rad))
                     end
                 end
             end

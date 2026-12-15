@@ -26,7 +26,7 @@ description = [[
 ----------------------------------------------------------------------
 
 author = "EL"
-version = "14.11.0.0"
+version = "14.11.1.0"
 
 folder_name = folder_name or "Collection And Patches[合集和补丁]"
 if not folder_name:find("workshop-") then
@@ -226,7 +226,7 @@ local Cookpots_label, Cookpots_hover, Other_item_label, Other_item_hover, Profes
 local CookingSpeed_label, CookingSpeed_hove, SpeedNormal, SpeedFast, SpeedFaster, SpeedFastest, AutoCook_label, AutoCook_hover
 local Light_area_label, Light_heal_label, Light_sunshine_label, Light_menacing_label, Light_poison_label, Light_Ember_label, Light_Icy_label
 
-if locale == "zh" or locale == "zhr" then
+if locale == "zh" or locale == "zhr" or locale == "zht"then
     ----烹饪锅
     Enable = "启用"
     Disable = "禁用"
@@ -283,10 +283,6 @@ else
     Light_poison_label = "Poison Bottle Damage 󰀘"
     Light_Ember_label = "Ember Bottle Efficiency 󰀈"
     Light_Icy_label = "Icy Bottle Efficiency 󰀨"
-
-    Light_heal_label = "Tincture Heal 󰀍"
-    Light_heal_label = "Tincture Heal 󰀍"
-    Light_heal_label = "Tincture Heal 󰀍"
 end
 
 local Language_cn = (locale == "zh" or locale == "zht" or locale == "zhr") and true or false;
@@ -344,7 +340,7 @@ local options_for_slots_bg = {
     { description = "-14", data = -14 },
     { description = "-13", data = -13 },
     { description = "-12", data = -12 },
-    { description = "-10", data = -11 },
+    { description = "-11", data = -11 },
     { description = "-10", data = -10 },
     { description = "-9", data = -9 },
     { description = "-8", data = -8 },
@@ -904,7 +900,7 @@ configuration_options[#configuration_options + 1] = AddConfigOption("ChopTimes",
                                                                                                                    { description = "0.5x", data = 0.5 },
                                                                                                                    { description = "2x", data = 2 },
                                                                                                                    { description = "关闭", data = 999 }, }, 0)
-configuration_options[#configuration_options + 1] = AddConfigOption("MineTime", "开采速率", "设置敲开矿物岩石速率", { { description = "立刻", data = 0, hover = "默认" },
+configuration_options[#configuration_options + 1] = AddConfigOption("MineTimes", "开采速率", "设置敲开矿物岩石速率", { { description = "立刻", data = 0, hover = "默认" },
                                                                                                                       { description = "0.25x", data = 0.25 },
                                                                                                                       { description = "0.5x", data = 0.5 },
                                                                                                                       { description = "2x", data = 2 },

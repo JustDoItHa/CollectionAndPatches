@@ -508,11 +508,12 @@ end
 --能力勋章补丁
 if TUNING.FUNCTIONAL_MEDAL_ENABLE and GetModConfigData("medal_patch_switch") then
     modimport("scripts/tumbleweed_prevent_error_patch.lua")
+    modimport("scripts/medal_patches.lua")
 end
 
 --码头套装增强
 if GetModConfigData("dock_kit_enhance_switch") then
-    modimport("scripts/medal_patches.lua")
+    modimport("scripts/dock_kit_main.lua")
 end
 
 
@@ -776,7 +777,7 @@ if GetModConfigData("beta_function_switch") then
             --    return inst
             --end
             inst:DoPeriodicTask(60, function()
-                TheSim:SetTimeScale('1')
+                TheSim:SetTimeScale(1)
             end, 0)
         end)
     end

@@ -106,7 +106,7 @@ local function sparkle(inst)
 end
 
 local function drain(inst)
-	----------È¡ÏûÎüÊÕ±¥Ê³¶È
+	----------å–æ¶ˆå¸æ”¶é¥±é£Ÿåº¦
 	--[[local player = inst:GetNearestPlayer(true)
 	if player and player:IsValid() then 
 		player.components.hunger:DoDelta(-1)  
@@ -225,7 +225,7 @@ local function fn(Sim)
 
     inst:ListenForEvent("onremove", OnRemoved)
 	
-	--È¡Ïû»¨µÄÒ»Ğ©²»±ØÒªµÄ¶¯×÷
+	--å–æ¶ˆèŠ±çš„ä¸€äº›ä¸å¿…è¦çš„åŠ¨ä½œ
     --inst.manageidle = manageidle
     --inst:DoTaskInTime(8+(math.random()*20), function() inst.manageidle(inst) end)
 

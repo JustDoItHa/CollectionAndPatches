@@ -610,7 +610,7 @@ function API.runningOnWater(inst, owner)
     end
     inst.delay_count = 0
 
-    inst.running_on_water_task = inst:DoPeriodicTask(0.1, function()
+    inst.running_on_water_task = inst:DoPeriodicTask(0.2, function()
         local is_moving = owner.sg:HasStateTag("moving") --��������ƶ�
         local is_running = owner.sg:HasStateTag("running") --������ڱ���
         local x, y, z = owner.Transform:GetWorldPosition()
