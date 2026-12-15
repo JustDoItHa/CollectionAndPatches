@@ -371,29 +371,9 @@ if TUNING.MCW_MOD_ENABLE and GetModConfigData("mcw_patches_switch") then
     modimport("scripts/mcw_patches.lua")
 end
 
---全图定位
-if GetModConfigData("global_position_switch") then
-    modimport("scripts/global_position.lua")
-end
-
---全图定位
-if GetModConfigData("compass_switch") then
-    modimport("scripts/compass_main.lua")
-end
-
 --蘑菇农场
 if GetModConfigData("improve_mushroom_planters_switch") then
     modimport("scripts/improve_mushroom_planters.lua")
-end
-
---简单血量条
-if GetModConfigData("simple_health_bar_switch") and (not GetModConfigData("epic_health_bar_switch")) then
-    modimport("scripts/simple_health_bar.lua")
-end
-
---史诗级血量条
-if GetModConfigData("epic_health_bar_switch") then
-    modimport("modules/epic_healthbar/epic_healthbar_main.lua")
 end
 
 --月亮书籍
@@ -405,16 +385,6 @@ end
 if GetModConfigData("mod_change_part_switch") then
     modimport("cn/mod_change_part_strings.lua")
     modimport("scripts/mod_change_part_main.lua")
-end
-
---showme（不与信息显示同时开启）
-if GetModConfigData("show_me_switch") and ((not (GetModConfigData("cap_show_info_switch")) and (not modenable("666155465")))) then
-    modimport("scripts/show_me.lua")
-end
-
---信息显示
-if GetModConfigData("cap_show_info_switch") then
-    modimport("scripts/show_info_main.lua")
 end
 
 --容器内容高亮一
@@ -572,6 +542,7 @@ if GetModConfigData("little_modify_for_pure_switch") then
     if GetModConfigData("faster_trading_for_multi_switch") and GetModConfigData("faster_trading_switch") ~= true then
         modimport("modules/actions/faster_trading_main2.lua")
     end
+
     if GetModConfigData("limit_ripening_plant_switch") then
         modimport("scripts/limit_ripening_plant.lua")
     end
@@ -619,7 +590,7 @@ if GetModConfigData("word_migrate_drop_sync_switch") or GetModConfigData("charac
     modimport("scripts/word_migrate_drop.lua")
 end
 
---- beta功能
+--- 生活质量
 if GetModConfigData("beta_function_switch") then
     modimport("scripts/sgdeath.lua")
 
@@ -640,14 +611,6 @@ if GetModConfigData("beta_function_switch") then
         TUNING.KYNO_BREWINGRECIPECARD_CHANCE = -1
         modimport("scripts/heap_of_food_fix.lua")
     end
-    if GetModConfigData("cancel_sync_cycles_with_master_switch") then
-        modimport("scripts/sync_cycles_with_master_main.lua")
-    end
-
-    if GetModConfigData("fix_migration_data_lost_switch") then
-        modimport("scripts/fix_migration_data_lost.lua")
-    end
-
     --蓝图、草图、广告bug修复事件
     if GetModConfigData("blueprint_error_fix_switch") then
         modimport("scripts/blueprint_error_fix.lua")
@@ -675,7 +638,7 @@ if GetModConfigData("beta_function_switch") then
         modimport("cn/the_lamb_strings")
     end
 
-    ---世界流速防篡改 所有世界都要判断
+    ---世界时间流速自动归位（世界流速防篡改 所有世界都要判断）
     if GetModConfigData("world_time_speed_to_normal") then
         AddPrefabPostInit("world", function(inst)
             --if not TheWorld.ismastersim then
@@ -686,11 +649,22 @@ if GetModConfigData("beta_function_switch") then
             end, 0)
         end)
     end
+    ---寻路补丁
     if GetModConfigData("smarter_find_road_switch") then
         modimport("scripts/smarter_find_road.lua")
     end
 
 
+end
+
+---取消从世界与主世界部分同步
+if GetModConfigData("cancel_sync_cycles_with_master_switch") then
+    modimport("scripts/sync_cycles_with_master_main.lua")
+end
+
+---单世界特殊设置
+if GetModConfigData("fix_migration_data_lost_switch") then
+    modimport("scripts/fix_migration_data_lost.lua")
 end
 
 ---小众容器修改

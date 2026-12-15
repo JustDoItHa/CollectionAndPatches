@@ -32,13 +32,18 @@ local BeefaloBadge = Class(Badge, function(self, config, tint, iconbuild, circul
 
     -- It's not really brightness, but it will do.
     if use_clear_bg and self.backing ~= nil then
-        self.backing:GetAnimState():SetMultColour(unpack({config.brightness, config.brightness, config.brightness, config.opacity}))
+        self.backing:GetAnimState():SetMultColour(config.brightness, config.brightness, config.brightness, config.opacity)
     end
 
 end)
 
 function BeefaloBadge:SetPercent(val, max, displayValue)
-    val = val or self.percent
+    val = val or self.percent or 0
+    if val < 0 then
+        val = 0
+    elseif val > 1 then
+        val = 1
+    end
     max = max or 100
     displayValue = displayValue or tostring(math.ceil(val * max))
 

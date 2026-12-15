@@ -61,35 +61,60 @@ end)
 
 
 function BeefaloStatusBar:UpdateHealth(health)
+    if health == nil then
+        return
+    end
     self.healthBadge:SetPercent(health / self.maxHealth, self.maxHealth)
 end
 
 function BeefaloStatusBar:UpdateDomestication (domestication, tendency)
+    if domestication == nil then
+        return
+    end
+
     local displayValue = tonumber(string.format("%.1f", domestication))
     self.domesticationBadge:SetPercent(domestication / 100, 100, displayValue)
     if self.tendency ~= tendency then
         self.tendency = tendency
-        self.domesticationBadge.anim:GetAnimState():SetMultColour(unpack(self.config.badgeColors[tendency]))
+        local color = self.config.badgeColors[tendency] or self.config.badgeColors.DEFAULT
+        if color ~= nil then
+            self.domesticationBadge.anim:GetAnimState():SetMultColour(unpack(color))
+        end
     end
 end
 
 function BeefaloStatusBar:UpdateObedience(obedience)
+    if obedience == nil then
+        return
+    end
     self.obedienceBadge:SetPercent(obedience / 100, 100)
 end
 
 function BeefaloStatusBar:UpdateTimer()
-    local timeLeft = math.floor(self.mountStartTime + self.buckDelay - GetTime())
-    if timeLeft >= 0 then
-        local seconds = timeLeft % 60
-        local displayTime = math.floor(timeLeft / 60) .. ":" .. (seconds < 10 and "0" .. seconds or seconds)
-        self.timerBadge:SetPercent(timeLeft / self.buckDelay, self.buckDelay, displayTime)
+    if self.buckDelay <= 0 then
+        return false
     end
+
+    local timeLeft = math.floor(self.mountStartTime + self.buckDelay - GetTime())
+    if timeLeft < 0 then
+        return false
+    end
+
+    local seconds = timeLeft % 60
+    local displayTime = math.floor(timeLeft / 60) .. ":" .. (seconds < 10 and "0" .. seconds or seconds)
+    self.timerBadge:SetPercent(timeLeft / self.buckDelay, self.buckDelay, displayTime)
+    return true
 end
 
 function BeefaloStatusBar:StartTimer()
-    if self.timerTask == nil and self.mounted then
-        self:UpdateTimer()
-        self.timerTask = self.owner:DoPeriodicTask(1, function () self:UpdateTimer() end)
+    if self.timerTask == nil and self.mounted and self.owner ~= nil then
+        if self:UpdateTimer() then
+            self.timerTask = self.owner:DoPeriodicTask(1, function ()
+                if not self:UpdateTimer() then
+                    self:StopTimer()
+                end
+            end)
+        end
     end
 end
 
@@ -100,18 +125,35 @@ function BeefaloStatusBar:StopTimer()
     end
 end
 
-L = {
-    [" uses left"] = "：可用次数\n剩余时间",
-}
+local SADDLE_USES_SUFFIX = "：可用次数\n剩余时间"
 
 function BeefaloStatusBar:SetSaddle(saddleUses)
-    local saddle = self.owner.replica.rider:GetSaddle()
-    local image = saddle.replica.inventoryitem:GetImage()
-    self.timerBadge:SetTooltip(saddle:GetDisplayName() .. "\n" .. (saddleUses > 1 and saddleUses .. L[" uses left"] or "last use"))
-    self.timerBadge.icon:SetTexture(GetInventoryItemAtlas(image), image)
+    local ownerReplica = self.owner ~= nil and self.owner.replica or nil
+    local rider = ownerReplica ~= nil and ownerReplica.rider or nil
+    local saddle = rider ~= nil and rider:GetSaddle() or nil
+    if saddle == nil then
+        self.timerBadge:SetTooltip(nil)
+        self.timerBadge.icon:SetTexture(GetInventoryItemAtlas("saddle_basic.tex"), "saddle_basic.tex")
+        return
+    end
+
+    local tooltip = saddle:GetDisplayName() or ""
+    if saddleUses ~= nil then
+        tooltip = tooltip .. "\n" .. (saddleUses > 1 and tostring(saddleUses) .. SADDLE_USES_SUFFIX or "last use")
+    end
+    self.timerBadge:SetTooltip(tooltip)
+
+    local inventoryitem = saddle.replica ~= nil and saddle.replica.inventoryitem or nil
+    local image = inventoryitem ~= nil and inventoryitem:GetImage() or nil
+    if image ~= nil then
+        self.timerBadge.icon:SetTexture(GetInventoryItemAtlas(image), image)
+    end
 end
 
 function BeefaloStatusBar:UpdateHunger(hunger, initial)
+    if hunger == nil then
+        return
+    end
     self.hungerBadge:SetPercent(hunger / self.maxHunger, self.maxHunger)
     if hunger == 0 and not initial then self:SetHungerVisibility(false) end
 end
@@ -133,9 +175,13 @@ function BeefaloStatusBar:SetHungerVisibility(visible, transition)
 end
 
 function BeefaloStatusBar:Activate(data)
-    self.maxHealth = data.maxHealth
-    self.maxHunger = data.maxHunger
-    self.buckDelay = data.buckDelay
+    if data == nil then
+        return
+    end
+
+    self.maxHealth = data.maxHealth or self.maxHealth
+    self.maxHunger = data.maxHunger or self.maxHunger
+    self.buckDelay = data.buckDelay or 0
     self.mountStartTime = GetTime()
     self.mounted = true
 
@@ -144,13 +190,14 @@ function BeefaloStatusBar:Activate(data)
     self:UpdateObedience(data.obedience)
     self:SetSaddle(data.saddleUses)
     self:UpdateHunger(data.hunger, true)
-    self:SetHungerVisibility(data.hunger >= self.config.hungerThreshold and true or false, 0)
+    self:SetHungerVisibility((data.hunger or 0) >= self.config.hungerThreshold, 0)
 
     if self.config.showByDefault then self:SlideIn() end
 end
 
 function BeefaloStatusBar:Deactivate()
     self.mounted = false
+    self:StopTimer()
     if self:IsVisible() then self:SlideOut() end
 end
 
@@ -162,7 +209,7 @@ function BeefaloStatusBar:SlideIn(transition)
     self:StartTimer()
     self.root:CancelMoveTo()
     self.root:MoveTo(self.root:GetPosition(), {x = self.config.rootPositionX, y = self.config.rootPositionY, z = 0}, transition, function()
-        if self.config.enableSounds then TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/craft_open") end
+        if self.config.enableSounds and TheFrontEnd ~= nil then TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/craft_open") end
     end)
     self.root:ScaleTo(0.2, 1, transition)
 end
@@ -174,13 +221,15 @@ function BeefaloStatusBar:SlideOut()
     self.root:MoveTo(self.root:GetPosition(), {x = self.config.rootPositionX, y = self.config.rootPositionYHidden, z = 0}, 0.5, function() self:Hide() end)
     self.root:ScaleTo(1, 0.1, 0.5)
 
-    if self.config.enableSounds then TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/craft_close") end
+    if self.config.enableSounds and TheFrontEnd ~= nil then TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/craft_close") end
 end
 
 function BeefaloStatusBar:Reposition()
     local inventoryStateOffset = 0
-    if Profile:GetIntegratedBackpack() or TheInput:ControllerAttached() then
-        local backpack = self.owner.replica.inventory:GetOverflowContainer()
+    local hasIntegrated = (Profile ~= nil and Profile:GetIntegratedBackpack()) or (TheInput ~= nil and TheInput:ControllerAttached())
+    local inventory = self.owner ~= nil and self.owner.replica ~= nil and self.owner.replica.inventory or nil
+    if hasIntegrated and inventory ~= nil then
+        local backpack = inventory:GetOverflowContainer()
         if backpack and backpack:IsOpenedBy(self.owner) then inventoryStateOffset = 45 end
     end
 

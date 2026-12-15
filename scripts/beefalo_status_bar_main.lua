@@ -6,10 +6,11 @@ local TheStatusBar = nil
 
 -- prefabs/beefalo.lua -- The Eye of the Storm
 local function CalculateBuckDelay(inst)
-    local domestication = inst.components.domesticatable ~= nil and inst.components.domesticatable:GetDomestication() or 0
-    local moodmult = inst:GetIsInMood(inst) and TUNING.BEEFALO_BUCK_TIME_MOOD_MULT or 1
+    local domesticatable = inst.components.domesticatable
+    local domestication = domesticatable ~= nil and domesticatable:GetDomestication() or 0
+    local moodmult = (inst.GetIsInMood ~= nil and inst:GetIsInMood()) and TUNING.BEEFALO_BUCK_TIME_MOOD_MULT or 1
     local beardmult = (inst.components.beard ~= nil and inst.components.beard.bits == 0) and TUNING.BEEFALO_BUCK_TIME_NUDE_MULT or 1
-    local domesticmult = inst.components.domesticatable:IsDomesticated() and 1 or TUNING.BEEFALO_BUCK_TIME_UNDOMESTICATED_MULT
+    local domesticmult = (domesticatable ~= nil and domesticatable:IsDomesticated()) and 1 or TUNING.BEEFALO_BUCK_TIME_UNDOMESTICATED_MULT
     local basedelay = GLOBAL.Remap(domestication, 0, 1, TUNING.BEEFALO_MIN_BUCK_TIME, TUNING.BEEFALO_MAX_BUCK_TIME)
 
     return basedelay * moodmult * beardmult * domesticmult
@@ -24,36 +25,54 @@ end
 
 
 local function OnMount(rider, data)
-    local mount = data.target
-    if mount and mount.prefab == "beefalo" then
+    local mount = data ~= nil and data.target or nil
+    if mount ~= nil and mount.prefab == "beefalo" then
+        local domesticatable = mount.components.domesticatable
+        local classified = rider.player_classified
+        if domesticatable == nil or classified == nil or classified.beefaloData == nil then
+            return
+        end
+
+        local saddleUses = nil
+        local riderReplica = rider.replica ~= nil and rider.replica.rider or nil
+        local saddle = riderReplica ~= nil and riderReplica:GetSaddle() or nil
+        if saddle ~= nil and saddle.components ~= nil and saddle.components.finiteuses ~= nil then
+            saddleUses = saddle.components.finiteuses:GetUses()
+        end
+
         local mountData = {
             health = mount.replica.health:GetCurrent(),
             maxHealth = mount.replica.health:Max(),
-            domestication = mount.components.domesticatable:GetDomestication() * 100,
+            domestication = domesticatable:GetDomestication() * 100,
             tendency = mount.tendency,
-            obedience = mount.components.domesticatable:GetObedience() * 100,
+            obedience = domesticatable:GetObedience() * 100,
             buckDelay = CalculateBuckDelay(mount),
             hunger = mount.replica.hunger:GetCurrent(),
             maxHunger = mount.replica.hunger:Max(),
-            saddleUses = rider.replica.rider:GetSaddle().components.finiteuses:GetUses()
+            saddleUses = saddleUses
         }
 
-        rider.player_classified.beefaloData:set(GLOBAL.json.encode(mountData))
-        rider:ListenForEvent("healthdelta", rider.player_classified.OnBeefaloHealthDelta, mount)
-        rider:ListenForEvent("domesticationdelta", rider.player_classified.OnBeefaloDomesticationDelta, mount)
-        rider:ListenForEvent("obediencedelta", rider.player_classified.OnBeefaloObedienceDelta, mount)
-        rider:ListenForEvent("hungerdelta", rider.player_classified.OnBeefaloHungerDelta, mount)
+        classified.beefaloData:set(GLOBAL.json.encode(mountData))
+        rider:ListenForEvent("healthdelta", classified.OnBeefaloHealthDelta, mount)
+        rider:ListenForEvent("domesticationdelta", classified.OnBeefaloDomesticationDelta, mount)
+        rider:ListenForEvent("obediencedelta", classified.OnBeefaloObedienceDelta, mount)
+        rider:ListenForEvent("hungerdelta", classified.OnBeefaloHungerDelta, mount)
     end
 end
 
 local function OnDismount(rider, data)
-    local mount = data.target
-    if mount and mount.prefab == "beefalo" then
-        rider.player_classified.beefaloData:set("dismount")
-        rider:RemoveEventCallback("healthdelta", rider.player_classified.OnBeefaloHealthDelta, mount)
-        rider:RemoveEventCallback("domesticationdelta", rider.player_classified.OnBeefaloDomesticationDelta, mount)
-        rider:RemoveEventCallback("obediencedelta", rider.player_classified.OnBeefaloObedienceDelta, mount)
-        rider:RemoveEventCallback("hungerdelta", rider.player_classified.OnBeefaloHungerDelta, mount)
+    local mount = data ~= nil and data.target or nil
+    if mount ~= nil and mount.prefab == "beefalo" then
+        local classified = rider.player_classified
+        if classified == nil or classified.beefaloData == nil then
+            return
+        end
+
+        classified.beefaloData:set("dismount")
+        rider:RemoveEventCallback("healthdelta", classified.OnBeefaloHealthDelta, mount)
+        rider:RemoveEventCallback("domesticationdelta", classified.OnBeefaloDomesticationDelta, mount)
+        rider:RemoveEventCallback("obediencedelta", classified.OnBeefaloObedienceDelta, mount)
+        rider:RemoveEventCallback("hungerdelta", classified.OnBeefaloHungerDelta, mount)
     end
 end
 
@@ -61,37 +80,68 @@ end
 -- Client handlers
 
 local function OnDataDirty(inst)
+    if TheStatusBar == nil or inst == nil or inst.beefaloData == nil then
+        return
+    end
+
     local rawData = inst.beefaloData:value()
-    if rawData ~= "dismount" then
-        TheStatusBar:Activate(GLOBAL.json.decode(rawData))
-    else
+    if rawData == nil or rawData == "" then
+        return
+    end
+
+    if rawData == "dismount" then
         TheStatusBar:Deactivate()
+    else
+        local data = GLOBAL.json.decode(rawData)
+        if data ~= nil then
+            TheStatusBar:Activate(data)
+        end
     end
 end
 
 local function OnHealthDeltaDirty(inst)
+    if TheStatusBar == nil or inst == nil or inst.beefaloHealth == nil then
+        return
+    end
     TheStatusBar:UpdateHealth(inst.beefaloHealth:value())
 end
 
 local function OnDomesticationDeltaDirty(inst)
+    if TheStatusBar == nil or inst == nil or inst.beefaloDomestication == nil then
+        return
+    end
+
     local data = GLOBAL.json.decode(inst.beefaloDomestication:value())
-    TheStatusBar:UpdateDomestication(data.domestication, data.tendency)
+    if data ~= nil then
+        TheStatusBar:UpdateDomestication(data.domestication, data.tendency)
+    end
 end
 
 local function OnObedienceDeltaDirty(inst)
+    if TheStatusBar == nil or inst == nil or inst.beefaloObedience == nil then
+        return
+    end
     TheStatusBar:UpdateObedience(inst.beefaloObedience:value())
 end
 
 local function OnHungerDeltaDirty(inst)
+    if TheStatusBar == nil or inst == nil or inst.beefaloHunger == nil then
+        return
+    end
     TheStatusBar:UpdateHunger(inst.beefaloHunger:value())
 end
 
 local function RegisterClientNetListeners(owner)
-    owner.player_classified:ListenForEvent("beefaloDataDirty", OnDataDirty)
-    owner.player_classified:ListenForEvent("beefaloHealthDirty", OnHealthDeltaDirty)
-    owner.player_classified:ListenForEvent("beefaloDomesticationDirty", OnDomesticationDeltaDirty)
-    owner.player_classified:ListenForEvent("beefaloObedienceDirty", OnObedienceDeltaDirty)
-    owner.player_classified:ListenForEvent("beefaloHungerDirty", OnHungerDeltaDirty)
+    if owner == nil or owner.player_classified == nil then
+        return
+    end
+
+    local classified = owner.player_classified
+    classified:ListenForEvent("beefaloDataDirty", OnDataDirty)
+    classified:ListenForEvent("beefaloHealthDirty", OnHealthDeltaDirty)
+    classified:ListenForEvent("beefaloDomesticationDirty", OnDomesticationDeltaDirty)
+    classified:ListenForEvent("beefaloObedienceDirty", OnObedienceDeltaDirty)
+    classified:ListenForEvent("beefaloHungerDirty", OnHungerDeltaDirty)
 end
 
 
@@ -104,31 +154,43 @@ AddPrefabPostInit("player_classified", function(inst)
     inst.beefaloObedience = GLOBAL.net_byte(inst.GUID, "beefaloObedience", "beefaloObedienceDirty")
     inst.beefaloHunger = GLOBAL.net_ushortint(inst.GUID, "beefaloHunger", "beefaloHungerDirty")
 
-    if GLOBAL.TheWorld.ismastersim then
+    if GLOBAL.TheWorld ~= nil and GLOBAL.TheWorld.ismastersim then
 
         inst.OnBeefaloHealthDelta = function(beefalo, data)
-            inst.beefaloHealth:set(beefalo.replica.health:GetCurrent())
+            if beefalo ~= nil and beefalo.replica ~= nil and beefalo.replica.health ~= nil then
+                inst.beefaloHealth:set(beefalo.replica.health:GetCurrent())
+            end
         end
 
         inst.OnBeefaloDomesticationDelta = function(beefalo, data)
-            local domestData = {domestication = beefalo.components.domesticatable:GetDomestication() * 100, tendency = beefalo.tendency}
-            inst.beefaloDomestication:set(GLOBAL.json.encode(domestData))
+            local domesticatable = beefalo ~= nil and beefalo.components ~= nil and beefalo.components.domesticatable or nil
+            if domesticatable ~= nil then
+                local domestData = {domestication = domesticatable:GetDomestication() * 100, tendency = beefalo.tendency}
+                inst.beefaloDomestication:set(GLOBAL.json.encode(domestData))
+            end
         end
 
         inst.OnBeefaloObedienceDelta = function(beefalo, data)
-            inst.beefaloObedience:set(beefalo.components.domesticatable:GetObedience() * 100)
+            local domesticatable = beefalo ~= nil and beefalo.components ~= nil and beefalo.components.domesticatable or nil
+            if domesticatable ~= nil then
+                inst.beefaloObedience:set(domesticatable:GetObedience() * 100)
+            end
         end
 
         inst.OnBeefaloHungerDelta = function(beefalo, data)
-            inst.beefaloHunger:set(beefalo.replica.hunger:GetCurrent())
+            if beefalo ~= nil and beefalo.replica ~= nil and beefalo.replica.hunger ~= nil then
+                inst.beefaloHunger:set(beefalo.replica.hunger:GetCurrent())
+            end
         end
 
 
         inst:DoTaskInTime(0.1, function()
             local parent = inst.entity:GetParent()
-            -- Events from components/rider.lua
-            inst:ListenForEvent("mounted", OnMount, parent)
-            inst:ListenForEvent("dismounted", OnDismount, parent)
+            if parent ~= nil then
+                -- Events from components/rider.lua
+                inst:ListenForEvent("mounted", OnMount, parent)
+                inst:ListenForEvent("dismounted", OnDismount, parent)
+            end
         end)
 
     end
@@ -154,13 +216,17 @@ local colors = {
 
 local clientConfig = GetModConfigData("ClientConfig", true)
 
+local function GetBadgeColor(option, fallback)
+    return colors[GetModConfigData(option, clientConfig)] or fallback
+end
+
 local badgeColors = {
-    ORNERY = colors[GetModConfigData("COLOR_DOMESTICATION_ORNERY", clientConfig)],
-    RIDER = colors[GetModConfigData("COLOR_DOMESTICATION_RIDER", clientConfig)],
-    PUDGY = colors[GetModConfigData("COLOR_DOMESTICATION_PUDGY", clientConfig)],
-    DEFAULT = colors[GetModConfigData("COLOR_DOMESTICATION_DEFAULT", clientConfig)],
-    OBEDIENCE = colors[GetModConfigData("COLOR_OBEDIENCE", clientConfig)],
-    TIMER = colors[GetModConfigData("COLOR_TIMER", clientConfig)]
+    ORNERY = GetBadgeColor("COLOR_DOMESTICATION_ORNERY", colors.ORANGE),
+    RIDER = GetBadgeColor("COLOR_DOMESTICATION_RIDER", colors.BLUE),
+    PUDGY = GetBadgeColor("COLOR_DOMESTICATION_PUDGY", colors.PURPLE),
+    DEFAULT = GetBadgeColor("COLOR_DOMESTICATION_DEFAULT", colors.WHITE),
+    OBEDIENCE = GetBadgeColor("COLOR_OBEDIENCE", colors.RED),
+    TIMER = GetBadgeColor("COLOR_TIMER", colors.GREEN)
 }
 
 local offsets = {
@@ -204,12 +270,18 @@ local config = {
 -- Widget setup
 
 AddClassPostConstruct("widgets/controls", function (self, owner)
+    if self.bottom_root == nil then
+        return
+    end
+
     local BeefaloStatusBar = require "widgets/beefaloStatusBar"
     self.BeefaloStatusBar = self.bottom_root:AddChild(BeefaloStatusBar(owner, config))
     self.BeefaloStatusBar:MoveToBack()
     TheStatusBar = self.BeefaloStatusBar
 
-    self.owner:DoTaskInTime(0.1, RegisterClientNetListeners)
+    if self.owner ~= nil then
+        self.owner:DoTaskInTime(0.1, RegisterClientNetListeners)
+    end
 end)
 
 -- Reposition for integrated backpack
@@ -218,19 +290,25 @@ local DefaultRebuild = InventoryBar.Rebuild
 function InventoryBar:Rebuild(...)
     -- This also runs once when you load in, even with separated backpack (probably triggered from Inventory:AttachClassified()).
     DefaultRebuild(self, ...)
-    TheStatusBar:Reposition()
+    if TheStatusBar ~= nil then
+        TheStatusBar:Reposition()
+    end
 end
 
 
-GLOBAL.TheInput:AddKeyDownHandler(GLOBAL[GetModConfigData("ToggleKey", clientConfig)], function ()
-    local activeScreen = GLOBAL.TheFrontEnd:GetActiveScreen()
-    if GLOBAL.ThePlayer and activeScreen and activeScreen.name == "HUD" and TheStatusBar and TheStatusBar.mounted then
-        if TheStatusBar.isHidden then
-            TheStatusBar.config.showByDefault = true
-            TheStatusBar:SlideIn(0.3)
-        else
-            TheStatusBar.config.showByDefault = false
-            TheStatusBar:SlideOut()
+local toggleKeyName = GetModConfigData("ToggleKey", clientConfig)
+local toggleKey = toggleKeyName ~= nil and GLOBAL[toggleKeyName] or nil
+if GLOBAL.TheInput ~= nil and toggleKey ~= nil then
+    GLOBAL.TheInput:AddKeyDownHandler(toggleKey, function ()
+        local activeScreen = GLOBAL.TheFrontEnd ~= nil and GLOBAL.TheFrontEnd:GetActiveScreen() or nil
+        if GLOBAL.ThePlayer and activeScreen and activeScreen.name == "HUD" and TheStatusBar and TheStatusBar.mounted then
+            if TheStatusBar.isHidden then
+                TheStatusBar.config.showByDefault = true
+                TheStatusBar:SlideIn(0.3)
+            else
+                TheStatusBar.config.showByDefault = false
+                TheStatusBar:SlideOut()
+            end
         end
-    end
-end)
+    end)
+end
