@@ -11,20 +11,23 @@ local ExWhitemods = GetModConfigData("whitemods")
 local ExBlockmods = GetModConfigData("blockmods")
 local CheckMode = GetModConfigData("checkmode")
 local BlockModsId = { "workshop-1838267046" }
-local WhiteModsId = {
-    "workshop-1365141672", -- too many items plus
-    "workshop-1835465557",
-    "workshop-2784715091",
-    "workshop-343753877",
-    "workshop-2773348050",
-    "workshop-2485714729",
-    "workshop-376333686",
-    "workshop-2438350724",
-    "workshop-351325790",
-    "workshop-352373173",
-    "workshop-2325441848",
-    "workshop-2753482847"
-}
+local function DefaultWhiteModsId()
+    return {
+        "workshop-1365141672", -- too many items plus
+        "workshop-1835465557",
+        "workshop-2784715091",
+        "workshop-343753877",
+        "workshop-2773348050",
+        "workshop-2485714729",
+        "workshop-376333686",
+        "workshop-2438350724",
+        "workshop-351325790",
+        "workshop-352373173",
+        "workshop-2325441848",
+        "workshop-2753482847",
+    }
+end
+local WhiteModsId = DefaultWhiteModsId()
 local ClientEnabledMods = {}
 -- local AllMods = KnownModIndex:GetModsToLoad()
 -- 错误提示
@@ -57,21 +60,13 @@ local function AddExtraMods()
 end
 
 local function CheckModName(mod_name)
-    if CheckMode == true then
-        for _, v in pairs(WhiteModsId) do
-            if v == mod_name then
-                return true
-            end
+    local list = CheckMode == true and WhiteModsId or BlockModsId
+    for _, v in pairs(list) do
+        if v == mod_name then
+            return true
         end
-        return false
-    else
-        for _, v in pairs(BlockModsId) do
-            if v == mod_name then
-                return true
-            end
-        end
-        return false
     end
+    return false
 end
 local function IsTargetMod(mod_name)
     return CheckModName(mod_name)
@@ -165,18 +160,7 @@ end
 
 AddPlayerPostInit(function(inst)
     BlockModsId = { "workshop-1838267046" }
-    WhiteModsId = { "workshop-1365141672", -- too many items plus
-                    "workshop-1835465557",
-                    "workshop-2784715091",
-                    "workshop-343753877",
-                    "workshop-2773348050",
-                    "workshop-2485714729",
-                    "workshop-376333686",
-                    "workshop-2438350724",
-                    "workshop-351325790",
-                    "workshop-352373173",
-                    "workshop-2325441848",
-                    "workshop-2753482847" }
+    WhiteModsId = DefaultWhiteModsId()
     ClientEnabledMods = {}
     if not _G.TheNet:IsDedicated() then
         Checkinit(inst)

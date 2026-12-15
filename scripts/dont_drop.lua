@@ -128,55 +128,34 @@ end)
 
 AddComponentPostInit("inventory", function(self)
     --有容器装备 死亡 冰冻 催眠等 等不自动关闭
-    local oldHide = self.Hide
-    self.Hide = function(self, ...)
-        local equ_loot = {}
-        for k, v in pairs(self.opencontainers) do
-            if table.contains(self.equipslots, k) then
-                if k.components.container then
-                    table.insert(equ_loot, k)
+    local function keepContainersOpenOnClose(oldfn)
+        return function(inv, ...)
+            local equ_loot = {}
+            for k, v in pairs(inv.opencontainers) do
+                if table.contains(inv.equipslots, k) then
+                    if k.components.container then
+                        table.insert(equ_loot, k)
+                    end
                 end
             end
-        end
 
-        if oldHide then
-            oldHide(self, ...)
-        end
-
-        if #equ_loot > 0 then
-            for k, v in ipairs(equ_loot) do
-                if self.inst and v and self:IsHolding(v) and not v.components.container:IsOpenedBy(self.inst) then
-                    --and v.components.equippable:IsEquipped()
-                    v.components.container:Open(self.inst)
-                end
+            if oldfn then
+                oldfn(inv, ...)
             end
-        end
-    end
 
-    local oldClose = self.Close
-    self.Close = function(self, ...)
-        local equ_loot = {}
-        for k, v in pairs(self.opencontainers) do
-            if table.contains(self.equipslots, k) then
-                if k.components.container then
-                    table.insert(equ_loot, k)
-                end
-            end
-        end
-
-        if oldClose then
-            oldClose(self, ...)
-        end
-
-        if #equ_loot > 0 then
-            for k, v in ipairs(equ_loot) do
-                if self.inst and v and self:IsHolding(v) and not v.components.container:IsOpenedBy(self.inst) then
-                    --and v.components.equippable:IsEquipped()
-                    v.components.container:Open(self.inst)
+            if #equ_loot > 0 then
+                for k, v in ipairs(equ_loot) do
+                    if inv.inst and v and inv:IsHolding(v) and not v.components.container:IsOpenedBy(inv.inst) then
+                        --and v.components.equippable:IsEquipped()
+                        v.components.container:Open(inv.inst)
+                    end
                 end
             end
         end
     end
+
+    self.Hide = keepContainersOpenOnClose(self.Hide)
+    self.Close = keepContainersOpenOnClose(self.Close)
 
 end)
 

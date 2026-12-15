@@ -6,6 +6,23 @@ local function onsewn(inst, target, doer)
     end
 end
 
+local function consume_material(self, remove_if_none)
+    if self.inst.components.finiteuses then
+        self.inst.components.finiteuses:Use(1)
+    elseif self.inst.components.stackable then
+        self.inst.components.stackable:Get(1):Remove()
+    elseif remove_if_none then
+        self.inst:Remove()
+    end
+end
+
+local function finish_sewing(self, target, doer)
+    if self.onsewn then
+        self.onsewn(self.inst, target, doer)
+    end
+    return true
+end
+
 local Sewingnew = Class(function(self, inst)
     self.inst = inst
     self.repair_maps = {}
@@ -59,19 +76,10 @@ function Sewingnew:DoSewing(target, doer)
         end
         --消耗材料
         if needconsume then
-            if self.inst.components.finiteuses then
-                self.inst.components.finiteuses:Use(1)
-            elseif self.inst.components.stackable then
-                self.inst.components.stackable:Get(1):Remove()
-            else
-                self.inst:Remove()
-            end
+            consume_material(self, true)
         end
 
-        if self.onsewn then
-            self.onsewn(self.inst, target, doer)
-        end
-        return true
+        return finish_sewing(self, target, doer)
     end
     --耐久度类型
     if target.components.finiteuses then
@@ -97,17 +105,10 @@ function Sewingnew:DoSewing(target, doer)
         end
         --消耗材料
         if needconsume then
-            if self.inst.components.finiteuses then
-                self.inst.components.finiteuses:Use(1)
-            elseif self.inst.components.stackable then
-                self.inst.components.stackable:Get(1):Remove()
-            end
+            consume_material(self)
         end
 
-        if self.onsewn then
-            self.onsewn(self.inst, target, doer)
-        end
-        return true
+        return finish_sewing(self, target, doer)
     end
     --燃料类型
     if target.components.fueled then
@@ -125,17 +126,10 @@ function Sewingnew:DoSewing(target, doer)
         end
         --消耗材料
         if needconsume then
-            if self.inst.components.finiteuses then
-                self.inst.components.finiteuses:Use(1)
-            elseif self.inst.components.stackable then
-                self.inst.components.stackable:Get(1):Remove()
-            end
+            consume_material(self)
         end
 
-        if self.onsewn then
-            self.onsewn(self.inst, target, doer)
-        end
-        return true
+        return finish_sewing(self, target, doer)
     end
     --护甲类型
     if target.components.armor then
@@ -151,17 +145,10 @@ function Sewingnew:DoSewing(target, doer)
         end
         --消耗材料
         if needconsume then
-            if self.inst.components.finiteuses then
-                self.inst.components.finiteuses:Use(1)
-            elseif self.inst.components.stackable then
-                self.inst.components.stackable:Get(1):Remove()
-            end
+            consume_material(self)
         end
 
-        if self.onsewn then
-            self.onsewn(self.inst, target, doer)
-        end
-        return true
+        return finish_sewing(self, target, doer)
     end
 end
 

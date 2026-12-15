@@ -25,7 +25,7 @@ local cap_stack_show_real_num_l = GetModConfigData("cap_stack_show_real_num") or
 -- end
 
 
-if (stack_size > 4096 or stack_size1 > 4096) and cap_stack_show_real_num_l then
+local function apply_stack_size_settings()
     --增加了原始数据选项
     if stack_size > 0 then
         GLOBAL.TUNING.STACK_SIZE_LARGEITEM = stack_size
@@ -37,6 +37,10 @@ if (stack_size > 4096 or stack_size1 > 4096) and cap_stack_show_real_num_l then
     if stack_size1 > 0 then
         GLOBAL.TUNING.WORTOX_MAX_SOULS = stack_size1
     end
+end
+apply_stack_size_settings()
+
+if (stack_size > 4096 or stack_size1 > 4096) and cap_stack_show_real_num_l then
     local SUFFIXES = { 'K', 'M', 'B', 'T' }
     function formatQuantity(quantity)
         if quantity <= 999 then
@@ -140,18 +144,6 @@ if (stack_size > 4096 or stack_size1 > 4096) and cap_stack_show_real_num_l then
         end
     end)
 else
-
-    --增加了原始数据选项
-    if stack_size > 0 then
-        GLOBAL.TUNING.STACK_SIZE_LARGEITEM = stack_size
-        GLOBAL.TUNING.STACK_SIZE_MEDITEM = stack_size
-        GLOBAL.TUNING.STACK_SIZE_SMALLITEM = stack_size
-        GLOBAL.TUNING.STACK_SIZE_TINYITEM = stack_size
-    end
-
-    if stack_size1 > 0 then
-        GLOBAL.TUNING.WORTOX_MAX_SOULS = stack_size1
-    end
 
     local function OnStackSizeDirty(inst)
         local self = inst.replica.stackable

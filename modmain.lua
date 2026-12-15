@@ -4,18 +4,24 @@ end })
 TUNING = TUNING or GLOBAL.TUNING
 TheNet = TheNet or GLOBAL.TheNet
 --检测服务器mod是否开启
-local function modenable(name)
-    local moddir = KnownModIndex:GetModsToLoad(true)
-    local enablemods = {}
-
-    for k, dir in pairs(moddir) do
-        --遍历mod的加载列表
-        local info = KnownModIndex:GetModInfo(dir)
-        local name = info and info.name or "unknow"
-        enablemods[dir] = name   --把mod名字存在表里
+local enablemods_cache = nil
+local function get_enablemods()
+    if enablemods_cache then
+        return enablemods_cache
     end
+    enablemods_cache = {}
+    --遍历mod的加载列表
+    for _, dir in pairs(KnownModIndex:GetModsToLoad(true)) do
+        local info = KnownModIndex:GetModInfo(dir)
+        local modname = info and info.name or "unknow"
+        enablemods_cache[dir] = modname   --把mod名字存在表里
+    end
+    return enablemods_cache
+end
+local function modenable(name)
+    local enablemods = get_enablemods()
     if type(name) == "table" then
-        for j, s in pairs(name) do
+        for _, s in pairs(name) do
             for k, v in pairs(enablemods) do
                 if v and (k:match(s) or v:match(s)) then
                     return true
@@ -39,10 +45,8 @@ function keepNDecimalPlaces(decimal, n)
         print('四舍五入错误', decimal)
         return
     end
-    n = n or 0
-    local h = math.pow(10, n)
-    decimal = math.floor((decimal * h) + 0.5) / h
-    return decimal
+    local h = math.pow(10, n or 0)
+    return math.floor((decimal * h) + 0.5) / h
 end
 GLOBAL.keepNDecimalPlaces = keepNDecimalPlaces
 TUNING.CAP_MOD_NAME = env.modname
@@ -149,8 +153,6 @@ TUNING.CANT_PACK_ITEMS = {
     saddle_baggage = true,
     sora_pickhat = true,
     archive_pillar = true,
-
-    toadstool_cap = true,
     tentacle_pillar = true,
     tentacle_pillar_hole = true, -- 大触手
     --beequeenhive= true,
@@ -161,7 +163,6 @@ TUNING.CANT_PACK_ITEMS = {
     cave_entrance = true,
     cave_entrance_ruins = true,
     cave_entrance_open = true,
-    statueglommer = true,
     -- wormhole= true,
     -- minotaur_spawner= true,
     xd_llbx = true, --试炼宝箱
@@ -530,11 +531,6 @@ if GetModConfigData("anti_cheat_switch") then
 end
 
 --自定义禁用角色
---旧的方式
---if GetModConfigData("remove_default_character_switch") then
---    modimport("scripts/remove_default_character.lua")
---end
-
 if GetModConfigData("remove_character_switch") then
     modimport("scripts/remove_character.lua")
 end
@@ -579,9 +575,6 @@ if GetModConfigData("little_modify_for_pure_switch") then
     if GetModConfigData("limit_ripening_plant_switch") then
         modimport("scripts/limit_ripening_plant.lua")
     end
-    --if GetModConfigData("more_crafting_details_switch") then
-    --    modimport("scripts/more_crafting_details_main.lua")
-    --end
     -- 亮茄定期死亡
     if GetModConfigData("CREATURE_DIE_TIME") then
         modimport("scripts/creature_die_time_patches.lua")
@@ -618,9 +611,6 @@ end
 modimport("scripts/mod_conflict_fix.lua")
 modimport("scripts/blance_bug_fix.lua")
 
---if modenable("1991746508") then-- 神话 兼容 原版洞穴池塘 酸雨硝化 设定：在执行文件中
---    modimport("scripts/fix_pond_error.lua")
---end
 --修复月台错误
 modimport("scripts/fix_moon_beast_error.lua")
 
@@ -632,15 +622,6 @@ end
 --- beta功能
 if GetModConfigData("beta_function_switch") then
     modimport("scripts/sgdeath.lua")
-    -- 对于开 阿比 度日如年 玩家物品栏 勋章栏异常的权宜之计
-    --if GetModConfigData("medal_ab_drrn_patches_switch") and modenable({ "2867435690", "2790273347", "奇幻降临：永恒终焉", "永恒终焉" }) and modenable("1909182187") and modenable("2845206007") then
-    --    modimport("scripts/medal_fix_ab_drrn_eg_patches.lua")
-    --end
-    --modimport("scripts/medal_fix_ab_drrn_eg_patches.lua")
-    --------鞭尸怪物修复 理论上应该也修复了玩家被鞭尸
-    --if GetModConfigData("repeat_death_fix") then
-    --    modimport("scripts/repeat_death_fix.lua")
-    --end
 
     if GetModConfigData("container_open_dont_drop_switch") then
         modimport("scripts/container_open_dont_drop.lua")
@@ -667,9 +648,6 @@ if GetModConfigData("beta_function_switch") then
         modimport("scripts/fix_migration_data_lost.lua")
     end
 
-    --if GetModConfigData("fix_medal_conflict_with_other_mod_switch") then
-    --    modimport("scripts/fix_medal_conflict_with_other_mod.lua")
-    --end
     --蓝图、草图、广告bug修复事件
     if GetModConfigData("blueprint_error_fix_switch") then
         modimport("scripts/blueprint_error_fix.lua")
@@ -696,9 +674,6 @@ if GetModConfigData("beta_function_switch") then
     if GetModConfigData("the_lamb_chs_language_switch") then
         modimport("cn/the_lamb_strings")
     end
-    --if GetModConfigData("the_lamb_bug_fix_switch") then
-    --    modimport("scripts/the_lamb_patches")
-    --end
 
     ---世界流速防篡改 所有世界都要判断
     if GetModConfigData("world_time_speed_to_normal") then

@@ -19,6 +19,19 @@ else
     return
 end
 
+local function cap_grow_after(inst)
+    inst.cap_grow = true
+    if inst.AnimState ~= nil then
+        inst.AnimState:SetMultColour(0.3, 0.3, 0.3, 1)
+    end
+    inst:DoTaskInTime(specie_plant_ripening_frequency[inst.prefab] or ripening_frequency_local, function()
+        inst.cap_grow = nil
+        if inst.AnimState ~= nil then
+            inst.AnimState:SetMultColour(1, 1, 1, 1)
+        end
+    end)
+end
+
 AddComponentPostInit("pickable", function(self, inst)
     local Old_FinishGrowing = self.FinishGrowing
     self.FinishGrowing = function(...)
@@ -27,16 +40,7 @@ AddComponentPostInit("pickable", function(self, inst)
         end
         local grow = Old_FinishGrowing(...)
         if grow then
-            self.inst.cap_grow = true
-            if self.inst.AnimState ~= nil then
-                self.inst.AnimState:SetMultColour(0.3, 0.3, 0.3, 1)
-            end
-            self.inst:DoTaskInTime(specie_plant_ripening_frequency[self.inst.prefab] or ripening_frequency_local, function(inst)
-                self.inst.cap_grow = nil
-                if self.inst.AnimState ~= nil then
-                    self.inst.AnimState:SetMultColour(1, 1, 1, 1)
-                end
-            end)
+            cap_grow_after(self.inst)
         end
         return grow
     end
@@ -56,16 +60,7 @@ AddComponentPostInit("growable", function(self, inst)
             local normal_grow = inst.components.growable.targettime and inst.components.growable.targettime > GetTime()
             local grow = Old_DoGrowth(...)
             if grow and normal_grow then
-                inst.cap_grow = true
-                if inst.AnimState ~= nil then
-                    inst.AnimState:SetMultColour(0.3, 0.3, 0.3, 1)
-                end
-                inst:DoTaskInTime(specie_plant_ripening_frequency[self.inst.prefab] or ripening_frequency_local, function(inst)
-                    inst.cap_grow = nil
-                    if inst.AnimState ~= nil then
-                        inst.AnimState:SetMultColour(1, 1, 1, 1)
-                    end
-                end)
+                cap_grow_after(inst)
             end
             return grow
         end
@@ -84,16 +79,7 @@ AddComponentPostInit("crop", function(self, inst)
         local dt = math.min(inst.components.crop.rate and 1 / inst.components.crop.rate or TUNING.TOTAL_DAY_TIME, dt)
         local grow = Old_DoGrow(self, dt, nowither, ...)
         if grow then
-            self.inst.cap_grow = true
-            if self.inst.AnimState ~= nil then
-                self.inst.AnimState:SetMultColour(0.3, 0.3, 0.3, 1)
-            end
-            self.inst:DoTaskInTime(specie_plant_ripening_frequency[self.inst.prefab] or ripening_frequency_local, function(inst)
-                self.inst.cap_grow = nil
-                if self.inst.AnimState ~= nil then
-                    self.inst.AnimState:SetMultColour(1, 1, 1, 1)
-                end
-            end)
+            cap_grow_after(self.inst)
         end
         return grow
     end

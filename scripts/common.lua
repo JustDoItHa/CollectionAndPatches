@@ -60,7 +60,9 @@ function GetMouseLocalPos(ui, mouse_pos) -- ui: 要拖拽的widget, mouse_pos: �
     ui_local_pos = Vector3(ui_local_pos.x * scale.x, ui_local_pos.y * scale.y, ui_local_pos.z * scale.z)
     local ui_world_pos = ui:GetWorldPosition()
     -- 如果修改过ui的屏幕原点，就重新计算ui的屏幕坐标（基于左下角为原点的）
-    if not (not ui.v_anchor or ui.v_anchor == ANCHOR_BOTTOM) or not (not ui.h_anchor or ui.h_anchor == ANCHOR_LEFT) then
+    local v_anchor_changed = ui.v_anchor and ui.v_anchor ~= ANCHOR_BOTTOM
+    local h_anchor_changed = ui.h_anchor and ui.h_anchor ~= ANCHOR_LEFT
+    if v_anchor_changed or h_anchor_changed then
         local screen_w, screen_h = TheSim:GetScreenSize() -- 获取屏幕尺寸（宽度，高度）
         if ui.v_anchor and ui.v_anchor ~= ANCHOR_BOTTOM then -- 如果修改了原点的垂直坐标
             ui_world_pos.y = ui.v_anchor == ANCHOR_MIDDLE and screen_h / 2 + ui_world_pos.y or screen_h - ui_world_pos.y
@@ -98,7 +100,7 @@ local function ShowPositionText(text)
     end)
 end
 
-function GetPosStr(x, y, z) return "(" .. string.format("%.2f", x) .. " , " .. string.format("%.2f", y) .. " , " .. string.format("%.2f", z) .. ")" end
+function GetPosStr(x, y, z) return string.format("(%.2f , %.2f , %.2f)", x, y, z) end
 
 local _lastui
 -- [[将该函数提取出来]]

@@ -461,225 +461,72 @@ if GetModConfigData("interesting_tumbleweed_switch") and type(tumbleweed_item_ra
     TUNING.TUMBLEWEED_RESOURCES_EXPAND = TUNING.TUMBLEWEED_RESOURCES_EXPAND or {}
 
     local tumbleweed_more_item_no_announce_l = GetModConfigData("tumbleweed_more_item_no_announce")
-    ------------------------------------------------------------------------------
-    if TUNING.LEGION_ENABLE then
-        local cap_lengjing_resources_tmp = {}
-        for i, v in pairs(cap_lengjing_resources) do
-            local innner_item = {}
-            innner_item.chance = tumbleweed_item_rates_l * v.chance
-            innner_item.item = v.item
-            innner_item.aggro = v.aggro
-            if not tumbleweed_more_item_no_announce_l then
-                innner_item.announce = v.announce
+
+    local function add_expand_resources(name, resources, multiple, force_announce)
+        local resources_tmp = {}
+        for i, v in pairs(resources) do
+            local inner_item = {}
+            inner_item.chance = tumbleweed_item_rates_l * v.chance
+            inner_item.item = v.item
+            inner_item.aggro = v.aggro
+            if force_announce or not tumbleweed_more_item_no_announce_l then
+                inner_item.announce = v.announce
             end
             if v.season ~= nil then
-                innner_item.season = v.season
+                inner_item.season = v.season
             else
-                innner_item.season = 15
+                inner_item.season = 15
             end
-            cap_lengjing_resources_tmp[i] = innner_item
+            resources_tmp[i] = inner_item
         end
-        TUNING.TUMBLEWEED_RESOURCES_EXPAND.cap_lengjing_resources = {--xxx_resources由你自己命名，尽量不要和别人的重复，可加多条不同类型资源
-            resourcesList = cap_lengjing_resources_tmp,
-            multiple = tumbleweed_item_multiple_l, --倍率(选填，不填默认为1)
-            weightClass = "goodMax", --权重等级(选填，填了后掉率会随玩家幸运值变化,不填掉率不会随幸运值浮动)
+        TUNING.TUMBLEWEED_RESOURCES_EXPAND[name] = {
+            resourcesList = resources_tmp,
+            multiple = multiple,
+            weightClass = "goodMax",
         }
+    end
+
+    ------------------------------------------------------------------------------
+    if TUNING.LEGION_ENABLE then
+        add_expand_resources("cap_lengjing_resources", cap_lengjing_resources, tumbleweed_item_multiple_l)
     end
 
     ------------------------------------------------------------------------------
     if TUNING.FUNCTIONAL_MEDAL_ENABLE then
-        local cap_xunzhang_resources_tmp = {}
-        for i, v in pairs(cap_xunzhang_resources) do
-            local innner_item = {}
-            innner_item.chance = tumbleweed_item_rates_l * v.chance
-            innner_item.item = v.item
-            innner_item.aggro = v.aggro
-            if not tumbleweed_more_item_no_announce_l then
-                innner_item.announce = v.announce
-            end
-            if v.season ~= nil then
-                innner_item.season = v.season
-            else
-                innner_item.season = 15
-            end
-            cap_xunzhang_resources_tmp[i] = innner_item
-        end
-        TUNING.TUMBLEWEED_RESOURCES_EXPAND.cap_xunzhang_resources = {--xxx_resources由你自己命名，尽量不要和别人的重复，可加多条不同类型资源
-            resourcesList = cap_xunzhang_resources_tmp,
-            multiple = tumbleweed_item_multiple_l, --倍率(选填，不填默认为1)
-            weightClass = "goodMax", --权重等级(选填，填了后掉率会随玩家幸运值变化,不填掉率不会随幸运值浮动)
-        }
+        add_expand_resources("cap_xunzhang_resources", cap_xunzhang_resources, tumbleweed_item_multiple_l)
     end
 
     ------------------------------------------------------------------------------
     if TUNING.MYTH_THEME_ENABLE then
-        local cap_shenhua_resources_tmp = {}
-        for i, v in pairs(cap_shenhua_resources) do
-            local innner_item = {}
-            innner_item.chance = tumbleweed_item_rates_l * v.chance
-            innner_item.item = v.item
-            innner_item.aggro = v.aggro
-            if not tumbleweed_more_item_no_announce_l then
-                innner_item.announce = v.announce
-            end
-            if v.season ~= nil then
-                innner_item.season = v.season
-            else
-                innner_item.season = 15
-            end
-            cap_shenhua_resources_tmp[i] = innner_item
-        end
-        TUNING.TUMBLEWEED_RESOURCES_EXPAND.cap_shenhua_resources = {--xxx_resources由你自己命名，尽量不要和别人的重复，可加多条不同类型资源
-            resourcesList = cap_shenhua_resources_tmp,
-            multiple = tumbleweed_item_multiple_l, --倍率(选填，不填默认为1)
-            weightClass = "goodMax", --权重等级(选填，填了后掉率会随玩家幸运值变化,不填掉率不会随幸运值浮动)
-        }
+        add_expand_resources("cap_shenhua_resources", cap_shenhua_resources, tumbleweed_item_multiple_l)
     end
 
     ------------------------------------------------------------------------------
     if TUNING.SORA_ENABLE then
-        local cap_sora_resources_tmp = {}
-        for i, v in pairs(cap_sora_resources) do
-            local innner_item = {}
-            innner_item.chance = tumbleweed_item_rates_l * v.chance
-            innner_item.item = v.item
-            innner_item.aggro = v.aggro
-            if not tumbleweed_more_item_no_announce_l then
-                innner_item.announce = v.announce
-            end
-            if v.season ~= nil then
-                innner_item.season = v.season
-            else
-                innner_item.season = 15
-            end
-            cap_sora_resources_tmp[i] = innner_item
-        end
-        TUNING.TUMBLEWEED_RESOURCES_EXPAND.cap_sora_resources = {--xxx_resources由你自己命名，尽量不要和别人的重复，可加多条不同类型资源
-            resourcesList = cap_sora_resources_tmp,
-            multiple = tumbleweed_item_multiple_l, --倍率(选填，不填默认为1)
-            weightClass = "goodMax", --权重等级(选填，填了后掉率会随玩家幸运值变化,不填掉率不会随幸运值浮动)
-        }
+        add_expand_resources("cap_sora_resources", cap_sora_resources, tumbleweed_item_multiple_l)
     end
 
     ------------------------------------------------------------------------------
     if TUNING.ELAINA_ENABLE then
-        local cap_yln_resources_tmp = {}
-        for i, v in pairs(cap_yln_resources) do
-            local innner_item = {}
-            innner_item.chance = tumbleweed_item_rates_l * v.chance
-            innner_item.item = v.item
-            innner_item.aggro = v.aggro
-            if not tumbleweed_more_item_no_announce_l then
-                innner_item.announce = v.announce
-            end
-            if v.season ~= nil then
-                innner_item.season = v.season
-            else
-                innner_item.season = 15
-            end
-            cap_yln_resources_tmp[i] = innner_item
-        end
-        TUNING.TUMBLEWEED_RESOURCES_EXPAND.cap_yln_resources = {--xxx_resources由你自己命名，尽量不要和别人的重复，可加多条不同类型资源
-            resourcesList = cap_yln_resources_tmp,
-            multiple = tumbleweed_item_multiple_l, --倍率(选填，不填默认为1)
-            weightClass = "goodMax", --权重等级(选填，填了后掉率会随玩家幸运值变化,不填掉率不会随幸运值浮动)
-        }
+        add_expand_resources("cap_yln_resources", cap_yln_resources, tumbleweed_item_multiple_l)
     end
 
     ------------------------------------------------------------------------------
     if TUNING.YEYU_NILXIN_ENABLE then
-        local cap_yyxk_resources_tmp = {}
-        for i, v in pairs(cap_yyxk_resources) do
-            local innner_item = {}
-            innner_item.chance = tumbleweed_item_rates_l * v.chance
-            innner_item.item = v.item
-            innner_item.aggro = v.aggro
-            if not tumbleweed_more_item_no_announce_l then
-                innner_item.announce = v.announce
-            end
-            if v.season ~= nil then
-                innner_item.season = v.season
-            else
-                innner_item.season = 15
-            end
-            cap_yyxk_resources_tmp[i] = innner_item
-        end
-        TUNING.TUMBLEWEED_RESOURCES_EXPAND.cap_yyxk_resources = {--xxx_resources由你自己命名，尽量不要和别人的重复，可加多条不同类型资源
-            resourcesList = cap_yyxk_resources_tmp,
-            multiple = 1, --倍率(选填，不填默认为1)
-            weightClass = "goodMax", --权重等级(选填，填了后掉率会随玩家幸运值变化,不填掉率不会随幸运值浮动)
-        }
+        add_expand_resources("cap_yyxk_resources", cap_yyxk_resources, 1)
     end
     ------------------------------------------------------------------------------
     if TUNING.MCW_MOD_ENABLE then
-        local cap_mcw_resources_tmp = {}
-        for i, v in pairs(cap_mcw_resources) do
-            local innner_item = {}
-            innner_item.chance = tumbleweed_item_rates_l * v.chance
-            innner_item.item = v.item
-            innner_item.aggro = v.aggro
-            if not tumbleweed_more_item_no_announce_l then
-                innner_item.announce = v.announce
-            end
-            if v.season ~= nil then
-                innner_item.season = v.season
-            else
-                innner_item.season = 15
-            end
-            cap_mcw_resources_tmp[i] = innner_item
-        end
-        TUNING.TUMBLEWEED_RESOURCES_EXPAND.cap_mcw_resources = {--xxx_resources由你自己命名，尽量不要和别人的重复，可加多条不同类型资源
-            resourcesList = cap_mcw_resources_tmp,
-            multiple = 1, --倍率(选填，不填默认为1)
-            weightClass = "goodMax", --权重等级(选填，填了后掉率会随玩家幸运值变化,不填掉率不会随幸运值浮动)
-        }
+        add_expand_resources("cap_mcw_resources", cap_mcw_resources, 1)
     end
     ------------------------------------------------------------------------------
     if TUNING.CHUANQIWUQI_MOD_ENABLE then
-        local cap_chuanqiwuqi_resources_tmp = {}
-        for i, v in pairs(cap_chuanqiwuqi_resources) do
-            local innner_item = {}
-            innner_item.chance = tumbleweed_item_rates_l * v.chance
-            innner_item.item = v.item
-            innner_item.aggro = v.aggro
-            if not tumbleweed_more_item_no_announce_l then
-                innner_item.announce = v.announce
-            end
-            if v.season ~= nil then
-                innner_item.season = v.season
-            else
-                innner_item.season = 15
-            end
-            cap_chuanqiwuqi_resources_tmp[i] = innner_item
-        end
-        TUNING.TUMBLEWEED_RESOURCES_EXPAND.cap_chuanqiwuqi_resources = {--xxx_resources由你自己命名，尽量不要和别人的重复，可加多条不同类型资源
-            resourcesList = cap_chuanqiwuqi_resources_tmp,
-            multiple = 1, --倍率(选填，不填默认为1)
-            weightClass = "goodMax", --权重等级(选填，填了后掉率会随玩家幸运值变化,不填掉率不会随幸运值浮动)
-        }
+        add_expand_resources("cap_chuanqiwuqi_resources", cap_chuanqiwuqi_resources, 1)
     end
     ------------------------------------------------------------------------------
     --TUNING.SE_SORA_SWITCH 是经济学参数
     if TUNING.SIMPLE_ECONOMY_FOR_RX and TUNING.SORA_ENABLED and TUNING.SE_SORA_SWITCH then
-        local cap_se_mod_item_resources_tmp = {}
-        for i, v in pairs(cap_se_mod_item_resources) do
-            local innner_item = {}
-            innner_item.chance = tumbleweed_item_rates_l * v.chance
-            innner_item.item = v.item
-            innner_item.aggro = v.aggro
-            innner_item.announce = v.announce
-            if v.season ~= nil then
-                innner_item.season = v.season
-            else
-                innner_item.season = 15
-            end
-            cap_se_mod_item_resources_tmp[i] = innner_item
-        end
-        TUNING.TUMBLEWEED_RESOURCES_EXPAND.cap_se_mod_item_resources = {--xxx_resources由你自己命名，尽量不要和别人的重复，可加多条不同类型资源
-            resourcesList = cap_se_mod_item_resources_tmp,
-            multiple = 1, --倍率(选填，不填默认为1)
-            weightClass = "goodMax", --权重等级(选填，填了后掉率会随玩家幸运值变化,不填掉率不会随幸运值浮动)
-        }
+        add_expand_resources("cap_se_mod_item_resources", cap_se_mod_item_resources, 1, true)
     end
 
 

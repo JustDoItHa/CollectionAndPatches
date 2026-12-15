@@ -3,6 +3,33 @@ local assets_fx =
     Asset("ANIM", "anim/fx_books.zip"),
 }
 
+local function make_moon_book_fn(moonphase)
+    return function(inst, reader)
+
+        if TheWorld:HasTag("cave") then
+            return false, "NOMOONINCAVES"
+        elseif TheWorld.state.moonphase == "new" then
+            return false, "ALREADYFULLMOON"
+        end
+
+        TheWorld:PushEvent("ms_setmoonphase", {moonphase = moonphase, iswaxing = true})
+
+        if not TheWorld.state.isnight then
+            reader.components.talker:Say(GetString(reader, "ANNOUNCE_BOOK_MOON_DAYTIME"))
+        end
+
+        return true
+    end
+end
+
+local function moon_book_perusefn(inst, reader)
+    if reader.peruse_moon then
+        reader.peruse_moon(reader)
+    end
+    reader.components.talker:Say(GetString(reader, "ANNOUNCE_READ_BOOK","BOOK_MOON"))
+    return true
+end
+
 local book_defs =
 {
     {
@@ -12,29 +39,8 @@ local book_defs =
         peruse_sanity = -TUNING.SANITY_LARGE,
         fx = "fx_book_moon",
         fxmount = "fx_book_moon_mount",
-        fn = function(inst, reader)
-
-            if TheWorld:HasTag("cave") then
-                return false, "NOMOONINCAVES"
-            elseif TheWorld.state.moonphase == "new" then
-                return false, "ALREADYFULLMOON"
-            end
-
-            TheWorld:PushEvent("ms_setmoonphase", {moonphase = "new", iswaxing = true})
-
-            if not TheWorld.state.isnight then
-                reader.components.talker:Say(GetString(reader, "ANNOUNCE_BOOK_MOON_DAYTIME"))
-            end
-
-            return true
-        end,
-        perusefn = function(inst,reader)
-            if reader.peruse_moon then
-                reader.peruse_moon(reader)
-            end
-            reader.components.talker:Say(GetString(reader, "ANNOUNCE_READ_BOOK","BOOK_MOON"))
-            return true
-        end,
+        fn = make_moon_book_fn("new"),
+        perusefn = moon_book_perusefn,
     },
     {
         name = "book_moon_half",
@@ -43,29 +49,8 @@ local book_defs =
         peruse_sanity = -TUNING.SANITY_LARGE,
         fx = "fx_book_moon",
         fxmount = "fx_book_moon_mount",
-        fn = function(inst, reader)
-
-            if TheWorld:HasTag("cave") then
-                return false, "NOMOONINCAVES"
-            elseif TheWorld.state.moonphase == "new" then
-                return false, "ALREADYFULLMOON"
-            end
-
-            TheWorld:PushEvent("ms_setmoonphase", {moonphase = "half", iswaxing = true})
-
-            if not TheWorld.state.isnight then
-                reader.components.talker:Say(GetString(reader, "ANNOUNCE_BOOK_MOON_DAYTIME"))
-            end
-
-            return true
-        end,
-        perusefn = function(inst,reader)
-            if reader.peruse_moon then
-                reader.peruse_moon(reader)
-            end
-            reader.components.talker:Say(GetString(reader, "ANNOUNCE_READ_BOOK","BOOK_MOON"))
-            return true
-        end,
+        fn = make_moon_book_fn("half"),
+        perusefn = moon_book_perusefn,
     },
 }
 

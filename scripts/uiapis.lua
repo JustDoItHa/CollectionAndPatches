@@ -22,35 +22,18 @@ function DoRPCAction(action, item, target, actiontype, doer, pos)
     end
     local rpc = nil
     actiontype = string.upper(actiontype)
-    if actiontype == "SCENE" then
+    local action_rpc = {
+        SCENE = RPC.ControllerUseItemOnSceneFromInvTile,
+        INVENTORY = RPC.ControllerUseItemOnItemFromInvTile,
+        USEITEM = RPC.ControllerUseItemFromInvTile,
+        POINT = RPC.ControllerUseItemOnPoint,
+        EQUIPPED = RPC.ControllerUseItemOnSelfFromInvTile,
+    }
+    if action_rpc[actiontype] then
         if not item then
             actiontype = "CLICK"
         else
-            rpc = RPC.ControllerUseItemOnSceneFromInvTile
-        end
-    elseif actiontype == "INVENTORY" then
-        if not item then
-            actiontype = "CLICK"
-        else
-            rpc = RPC.ControllerUseItemOnItemFromInvTile
-        end
-    elseif actiontype == "USEITEM" then
-        if not item then
-            actiontype = "CLICK"
-        else
-            rpc = RPC.ControllerUseItemFromInvTile
-        end
-    elseif actiontype == "POINT" then
-        if not item then
-            actiontype = "CLICK"
-        else
-            rpc = RPC.ControllerUseItemOnPoint
-        end
-    elseif actiontype == "EQUIPPED" then
-        if not item then
-            actiontype = "CLICK"
-        else
-            rpc = RPC.ControllerUseItemOnSelfFromInvTile
+            rpc = action_rpc[actiontype]
         end
     end
     if actiontype == "CLICK" then
@@ -96,13 +79,11 @@ function DoRPCAction(action, item, target, actiontype, doer, pos)
         pc:DoAction(buffact)
     end
 end
-local function ServerUseItemFromInv(inv, actiontype, item, target)
-    if actiontype == "SCENE" then
-        inv:ControllerUseItemOnSceneFromInvTile(item, target)
-    elseif actiontype == "INVENTORY" then
+local function UseItemFromInvCommon(inv, actiontype, item, target)
+    if actiontype == "INVENTORY" then
         if not target then
             CONSOLE.err("UseItemFromInventory: target is", target)
-            return
+            return false
         end
         inv:ControllerUseItemOnItemFromInvTile(target, item)
     elseif actiontype == "USEITEM" then
@@ -116,6 +97,13 @@ local function ServerUseItemFromInv(inv, actiontype, item, target)
         return false
     end
     return true
+end
+local function ServerUseItemFromInv(inv, actiontype, item, target)
+    if actiontype == "SCENE" then
+        inv:ControllerUseItemOnSceneFromInvTile(item, target)
+        return true
+    end
+    return UseItemFromInvCommon(inv, actiontype, item, target)
 end
 local function ClientUseItemFromInv(inv, actiontype, item, target)
     -- patched SCENE, official API doesn't support target param.
@@ -139,23 +127,9 @@ local function ClientUseItemFromInv(inv, actiontype, item, target)
             CONSOLE.err("no valid action found for item", item, "target", target)
             return false
         end
-    elseif actiontype == "INVENTORY" then
-        if not target then
-            CONSOLE.err("UseItemFromInventory: target is", target)
-            return false
-        end
-        inv:ControllerUseItemOnItemFromInvTile(target, item)
-    elseif actiontype == "USEITEM" then
-        inv:UseItemFromInvTile(item)
-    elseif actiontype == "POINT" then
-        CONSOLE.info("current function does not support POINT type yet.")
-    elseif actiontype == "SELF" then
-        inv:ControllerUseItemOnSelfFromInvTile(item)
-    else
-        CONSOLE.err("unsupported type", actiontype)
-        return false
+        return true
     end
-    return true
+    return UseItemFromInvCommon(inv, actiontype, item, target)
 end
 
 function UseItemFromInventory(actiontype, item, target)
@@ -216,33 +190,39 @@ function MatchCriteria(item, criteria, inst)
     if not criteria then
         return true
     end
-    if criteria.prefab then
-        if type(criteria.prefab) == "string" then
-            return item.prefab == criteria.prefab
-        elseif type(criteria.prefab) == "table" then
-            for i, v in ipairs(criteria.prefab) do
-                if item.prefab == v then
+    local function matchByStringOrTable(value, matchFn)
+        if type(value) == "string" then
+            return matchFn(value)
+        elseif type(value) == "table" then
+            for _, v in ipairs(value) do
+                if matchFn(v) then
                     return true
                 end
             end
         else
-            CONSOLE.err("MatchCriteria: Unsupported prefab type", criteria.prefab)
+            return nil
         end
         return false
     end
-    if criteria.tag then
-        if type(criteria.tag) == "string" then
-            return item:HasTag(criteria.tag)
-        elseif type(criteria.tag) == "table" then
-            for i, v in ipairs(criteria.tag) do
-                if item:HasTag(v) then
-                    return true
-                end
-            end
-        else
-            CONSOLE.err("MatchCriteria: Unsupported tag type", criteria.tag)
+    if criteria.prefab then
+        local res = matchByStringOrTable(criteria.prefab, function(v)
+            return item.prefab == v
+        end)
+        if res == nil then
+            CONSOLE.err("MatchCriteria: Unsupported prefab type", criteria.prefab)
+            return false
         end
-        return false
+        return res
+    end
+    if criteria.tag then
+        local res = matchByStringOrTable(criteria.tag, function(v)
+            return item:HasTag(v)
+        end)
+        if res == nil then
+            CONSOLE.err("MatchCriteria: Unsupported tag type", criteria.tag)
+            return false
+        end
+        return res
     end
     if criteria.fn and not criteria.fn(item, inst) then
         return false
@@ -294,6 +274,39 @@ local function SafeGetContainer(inst)
     return nil
 end
 
+local function CollectInventorySources(inv)
+    local emptytable = {}
+    local equipitems = {}
+    local packitems = {}
+    local items = inv:GetItems() or emptytable
+    local equips = inv:GetEquips() or emptytable
+    for _, v in pairs(equips) do
+        table.insert(equipitems, v)
+    end
+    for _, backpack in pairs(equipitems) do
+        local thispack = SafeGetContainer(backpack)
+        if thispack then
+            packitems[backpack.GUID or math.random()] = thispack
+        end
+    end
+    local invs = packitems
+    invs.equipitems = equipitems
+    invs.items = items
+    if inv.activeitem then
+        invs.activeitems = {inv.activeitem}
+    end
+    -- local overflow=inv:GetOverflowContainer()
+    -- =body
+    local opencontainers = inv:GetOpenContainers() or emptytable
+    for chest in pairs(opencontainers) do
+        local container = SafeGetContainer(chest)
+        if container then
+            invs[chest.GUID or math.random()] = container
+        end
+    end
+    return invs
+end
+
 function GetSelectedItemsFromInventory(inv, criteria)
     if not inv and inv.GetItems then
         CONSOLE.err("GetItemFromInventory:inv is", inv)
@@ -308,48 +321,20 @@ function GetSelectedItemsFromInventory(inv, criteria)
             prefab = criteria
         }
     end
-    local emptytable = {}
-    local equipitems = {}
-    local packitems = {}
-    local items = inv:GetItems() or emptytable
-    local equips = inv:GetEquips() or emptytable
-    MapDict(equips, function(k, v)
-        table.insert(equipitems, v)
-    end)
-    MapDict(equipitems, function(_, backpack)
-        local thispack = SafeGetContainer(backpack)
-        if thispack then
-            packitems[backpack.GUID or math.random()] = thispack
-        end
-    end)
-    local invs = packitems
-    invs.equipitems = equipitems
-    invs.items = items
-    if inv.activeitem then
-        invs.activeitems = {inv.activeitem}
-    end
-    -- local overflow=inv:GetOverflowContainer()
-    -- =body
-    local opencontainers = inv:GetOpenContainers() or emptytable
-    MapDict(opencontainers, function(chest, _)
-        local container = SafeGetContainer(chest)
-        if container then
-            invs[chest.GUID or math.random()] = container
-        end
-    end)
+    local invs = CollectInventorySources(inv)
     local set = {}
     local mapping = {}
-    MapDict(invs, function(_, pack)
+    for _, pack in pairs(invs) do
         if pack then
             local selecteditems = GetItemsFromInventoryByCriteria(pack, criteria)
-            MapDict(selecteditems, function(__, item)
+            for _, item in pairs(selecteditems) do
                 mapping[item.GUID or math.random()] = item
-            end)
+            end
         end
-    end)
-    MapDict(mapping, function(_, item)
+    end
+    for _, item in pairs(mapping) do
         table.insert(set, item)
-    end)
+    end
     return set
 end
 
@@ -367,41 +352,13 @@ function GetNumberOfSelectedItemsFromInventory(inv, criteria)
             prefab = criteria
         }
     end
-    local emptytable = {}
-    local equipitems = {}
-    local packitems = {}
-    local items = inv:GetItems() or emptytable
-    local equips = inv:GetEquips() or emptytable
-    MapDict(equips, function(k, v)
-        table.insert(equipitems, v)
-    end)
-    MapDict(equipitems, function(_, backpack)
-        local thispack = SafeGetContainer(backpack)
-        if thispack then
-            packitems[backpack.GUID or math.random()] = thispack
-        end
-    end)
-    local invs = packitems
-    invs.equipitems = equipitems
-    invs.items = items
-    if inv.activeitem then
-        invs.activeitems = {inv.activeitem}
-    end
-    -- local overflow=inv:GetOverflowContainer()
-    -- =body
-    local opencontainers = inv:GetOpenContainers() or emptytable
-    MapDict(opencontainers, function(chest, _)
-        local container = SafeGetContainer(chest)
-        if container then
-            invs[chest.GUID or math.random()] = container
-        end
-    end)
+    local invs = CollectInventorySources(inv)
     local ret = {}
-    MapDict(invs, function(k, v)
+    for k, v in pairs(invs) do
         if v then
             ret[k] = GetNumberOfItemsFromInventoryByCriteria(v, criteria)
         end
-    end)
+    end
     return ret
 end
 function PlayerTalkText(text)

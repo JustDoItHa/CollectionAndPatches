@@ -21,31 +21,32 @@ if GetModConfigData("trap_teeth_damage") > 0 then
     TUNING.TRAP_TEETH_DAMAGE = GetModConfigData("trap_teeth_damage")
 end
 -- 牙齿陷阱可堆叠
-if GetModConfigData("stack") and IsServer then
-    function stackable(inst)
-        if (inst.components.stackable == nil) then
-            inst:AddComponent("stackable")
+local function stackable(inst)
+    if (inst.components.stackable == nil) then
+        inst:AddComponent("stackable")
+    end
+    inst.components.inventoryitem:SetOnDroppedFn(function(inst)
+        if inst.components.perishable then
+            inst.components.perishable:StopPerishing()
         end
-        inst.components.inventoryitem:SetOnDroppedFn(function(inst)
-            if inst.components.perishable then
-                inst.components.perishable:StopPerishing()
-            end
-            if inst.sg then
-                inst.sg:GoToState("stunned")
-            end
-            if inst.components.stackable then
-                while inst.components.stackable:StackSize() > 1 do
-                    local item = inst.components.stackable:Get()
-                    if item then
-                        if item.components.inventoryitem then
-                            item.components.inventoryitem:OnDropped()
-                        end
-                        item.Physics:Teleport(inst.Transform:GetWorldPosition())
+        if inst.sg then
+            inst.sg:GoToState("stunned")
+        end
+        if inst.components.stackable then
+            while inst.components.stackable:StackSize() > 1 do
+                local item = inst.components.stackable:Get()
+                if item then
+                    if item.components.inventoryitem then
+                        item.components.inventoryitem:OnDropped()
                     end
+                    item.Physics:Teleport(inst.Transform:GetWorldPosition())
                 end
             end
-        end)
-    end
+        end
+    end)
+end
+
+if GetModConfigData("stack") and IsServer then
     AddPrefabPostInit("trap_teeth", stackable)
 end
 
@@ -81,30 +82,6 @@ if GetModConfigData("trap_bramble_damage") > 0 then
 end
 -- 荆棘陷阱可堆叠
 if GetModConfigData("stack_j") and IsServer then
-    function stackable(inst)
-        if (inst.components.stackable == nil) then
-            inst:AddComponent("stackable")
-        end
-        inst.components.inventoryitem:SetOnDroppedFn(function(inst)
-            if inst.components.perishable then
-                inst.components.perishable:StopPerishing()
-            end
-            if inst.sg then
-                inst.sg:GoToState("stunned")
-            end
-            if inst.components.stackable then
-                while inst.components.stackable:StackSize() > 1 do
-                    local item = inst.components.stackable:Get()
-                    if item then
-                        if item.components.inventoryitem then
-                            item.components.inventoryitem:OnDropped()
-                        end
-                        item.Physics:Teleport(inst.Transform:GetWorldPosition())
-                    end
-                end
-            end
-        end)
-    end
     AddPrefabPostInit("trap_bramble", stackable)
 end
 

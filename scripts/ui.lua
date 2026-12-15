@@ -45,15 +45,19 @@ local function generateUITip(ui)
     return DRAGTIP .. RESETTIP
 end
 
-local function saveUI(ui)
-    local pos = ui:GetPosition()
-    local scale = Vector3(0, 0, 0)
-    scale.x, scale.y, scale.z = ui:GetLooseScale()
-    ui._DragZoomUIMod.data = UI_REMEMBER and {
+local function buildUIData(ui, pos, scale)
+    return UI_REMEMBER and {
         pos = {x = pos.x or 0, y = pos.y or 0, z = pos.z or 0},
         scale = {x = scale.x or 0, y = scale.y or 0, z = scale.z or 0},
         mirrorflip = ui._DragZoomUIMod.data.mirrorflip
     } or (ui._DragZoomUIMod.mirrorflip and {mirrorflip = false} or {})
+end
+
+local function saveUI(ui)
+    local pos = ui:GetPosition()
+    local scale = Vector3(0, 0, 0)
+    scale.x, scale.y, scale.z = ui:GetLooseScale()
+    ui._DragZoomUIMod.data = buildUIData(ui, pos, scale)
 
     SaveModData(ui._DragZoomUIMod.key, ui._DragZoomUIMod.data)
 end
@@ -179,11 +183,7 @@ local function zoomUI(ui, zoomout)
         scale.z = scale.z > 0 and scale.z or 0
     end
     ui._DragZoomUIMod.SetScale(ui, scale)
-    ui._DragZoomUIMod.data = UI_REMEMBER and {
-        pos = {x = pos.x or 0, y = pos.y or 0, z = pos.z or 0},
-        scale = {x = scale.x or 0, y = scale.y or 0, z = scale.z or 0},
-        mirrorflip = ui._DragZoomUIMod.data.mirrorflip
-    } or (ui._DragZoomUIMod.mirrorflip and {mirrorflip = false} or {})
+    ui._DragZoomUIMod.data = buildUIData(ui, pos, scale)
     SaveModData(ui._DragZoomUIMod.key, ui._DragZoomUIMod.data)
 end
 

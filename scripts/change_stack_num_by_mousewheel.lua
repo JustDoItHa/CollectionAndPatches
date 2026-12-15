@@ -169,71 +169,32 @@ end)
 -- 我不知道这样可不可行，目前是先服务端更新后发放给客户端更新，而官方用的classfied是先更新客户端数据再发送RPC请求服务端更新
 -- 目前已知的问题就是：1.数量到账需要等待服务器延迟。2.不同步会触发classified的OnStackItemDirty，有额外的声音
 -- 不然的话就得PostInit classified了，里面的PushStackSize是local方法，要不就抄一份要不就用upvalue hacker
-AddModRPCHandler(modname,"AddSomeOfSlotToActiveItem",function(player, amount, slot, container)
-    if not (checkuint(slot) and
-            optentity(container)) then
-        --printinvalid("TakeActiveItemFromHalfOfSlot", player)
-        print("invalidModRpc in AddSomeOfSlotToActiveItem")
-        return
-    end
-    local inventory = player.components.inventory
-    if inventory ~= nil then
-        if container == nil then
-            inventory:AddSomeOfSlotToActiveItem(slot, amount)
-            --print("call inv takeone")
-        else
-            container = container.components.container
-            if container ~= nil and container:IsOpenedBy(player) then
-                container:AddSomeOfSlotToActiveItem(slot, amount, player)
-                --print("call container takeone")
+local function RegisterAdjustRPC(rpcname)
+    AddModRPCHandler(modname, rpcname, function(player, amount, slot, container)
+        if not (checkuint(slot) and
+                optentity(container)) then
+            --printinvalid("TakeActiveItemFromHalfOfSlot", player)
+            print("invalidModRpc in " .. rpcname)
+            return
+        end
+        local inventory = player.components.inventory
+        if inventory ~= nil then
+            if container == nil then
+                inventory[rpcname](inventory, slot, amount)
+                --print("call inv takeone")
+            else
+                container = container.components.container
+                if container ~= nil and container:IsOpenedBy(player) then
+                    container[rpcname](container, slot, amount, player)
+                    --print("call container takeone")
+                end
             end
         end
-    end
-end)
-
-AddModRPCHandler(modname,"AddSomeOfActiveItemToSlot",function(player, amount, slot, container)
-    if not (checkuint(slot) and
-            optentity(container)) then
-        --printinvalid("TakeActiveItemFromHalfOfSlot", player)
-        print("invalidModRpc in AddSomeOfActiveItemToSlot")
-        return
-    end
-    local inventory = player.components.inventory
-    if inventory ~= nil then
-        if container == nil then
-            inventory:AddSomeOfActiveItemToSlot(slot, amount)
-            --print("call inv takeone")
-        else
-            container = container.components.container
-            if container ~= nil and container:IsOpenedBy(player) then
-                container:AddSomeOfActiveItemToSlot(slot, amount, player)
-                --print("call container takeone")
-            end
-        end
-    end
-end)
-
-AddModRPCHandler(modname,"PutSomeOfActiveItemInSlot",function(player, amount, slot, container)
-    if not (checkuint(slot) and
-            optentity(container)) then
-        --printinvalid("TakeActiveItemFromHalfOfSlot", player)
-        print("invalidModRpc in PutSomeOfActiveItemInSlot")
-        return
-    end
-    local inventory = player.components.inventory
-    if inventory ~= nil then
-        if container == nil then
-            inventory:PutSomeOfActiveItemInSlot(slot, amount)
-            --print("call inv takeone")
-        else
-            container = container.components.container
-            if container ~= nil and container:IsOpenedBy(player) then
-                container:PutSomeOfActiveItemInSlot(slot, amount, player)
-                --print("call container takeone")
-            end
-        end
-    end
-end)
+    end)
+end
+RegisterAdjustRPC("AddSomeOfSlotToActiveItem")
+RegisterAdjustRPC("AddSomeOfActiveItemToSlot")
+RegisterAdjustRPC("PutSomeOfActiveItemInSlot")
 
 -----------------------------INVSLOT TWEAK-----------------------------
 local function AdjustActiveItem(self, amount, slot_num, add)
@@ -243,6 +204,9 @@ local function AdjustActiveItem(self, amount, slot_num, add)
     local active_item = inventory and inventory:GetActiveItem() or nil
     local container = self.container -- container_replica
     local container_item = container and container:GetItemInSlot(slot_number) or nil
+    local function SendAdjustRPC(name)
+        SendModRPCToServer(MOD_RPC[modname][name], amount, slot_number, (container ~= inventory) and container.inst or nil)
+    end
 
     if active_item ~= nil then
 
@@ -258,7 +222,7 @@ local function AdjustActiveItem(self, amount, slot_num, add)
                         --Put one only
                         --container:PutOneOfActiveItemInSlot(slot_number)
                         --SendRPCToServer(RPC.PutOneOfActiveItemInSlot, slot_number,(container ~= inventory) and container.inst or nil)
-                        SendModRPCToServer(MOD_RPC[modname]["PutSomeOfActiveItemInSlot"], amount, slot_number,(container ~= inventory) and container.inst or nil)
+                        SendAdjustRPC("PutSomeOfActiveItemInSlot")
                         --print("put one")
                     end
                     TheFocalPoint.SoundEmitter:PlaySound("dontstarve/HUD/click_object")
@@ -276,7 +240,7 @@ local function AdjustActiveItem(self, amount, slot_num, add)
                         --Add only one
                         --container:AddOneOfActiveItemToSlot(slot_number)
                         --SendRPCToServer(RPC.AddOneOfActiveItemToSlot, slot_number,(container ~= inventory) and container.inst or nil)
-                        SendModRPCToServer(MOD_RPC[modname]["AddSomeOfActiveItemToSlot"], amount, slot_number,(container ~= inventory) and container.inst or nil)
+                        SendAdjustRPC("AddSomeOfActiveItemToSlot")
                         --print("add one")
                     end
                     TheFocalPoint.SoundEmitter:PlaySound("dontstarve/HUD/click_object")
@@ -300,7 +264,7 @@ local function AdjustActiveItem(self, amount, slot_num, add)
                         --and active_item.replica.stackable:IsStack() then
                         active_item.replica.stackable:StackSize() + amount <= active_item.replica.stackable:MaxSize() then--  will not overflow
 
-                    SendModRPCToServer(MOD_RPC[modname]["AddSomeOfSlotToActiveItem"], amount, slot_number,(container ~= inventory) and container.inst or nil)
+                    SendAdjustRPC("AddSomeOfSlotToActiveItem")
                 end
                 TheFocalPoint.SoundEmitter:PlaySound("dontstarve/HUD/click_object")
             else

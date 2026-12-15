@@ -36,7 +36,7 @@ if GetModConfigData("ab_knot_drop_limit") then
                 return instance
             end
         end)
-        AddPrefabPostInit("abigail_williams_psionic_fragments", function(inst)
+        local function AbStackPreInit(inst)
             if inst.components.stackable == nil then
                 return
             end
@@ -52,24 +52,9 @@ if GetModConfigData("ab_knot_drop_limit") then
                     end
                 end
             end)
-        end)
-        AddPrefabPostInit("abigail_williams_bowknot_wavepoint", function(inst)
-            if inst.components.stackable == nil then
-                return
-            end
-            inst.xt_stack_task = inst:DoTaskInTime(.5, function()
-                if inst.components.stackable == nil or inst:IsInLimbo() or inst:HasTag("NOCLICK") then
-                    return
-                end
-                if inst:IsValid() and not inst.components.stackable:IsFull() then
-                    for _, item in ipairs(FindEntities(inst.Transform:GetWorldPosition())) do
-                        if item:IsValid() and not item.components.stackable:IsFull() then
-                            Put(inst, item)
-                        end
-                    end
-                end
-            end)
-        end)
+        end
+        AddPrefabPostInit("abigail_williams_psionic_fragments", AbStackPreInit)
+        AddPrefabPostInit("abigail_williams_bowknot_wavepoint", AbStackPreInit)
         -- AddPrefabPostInitAny(function(inst)
         --     if inst:HasTag("smallcreature") or inst:HasTag("heavy") or inst:HasTag("trap") or inst:HasTag("NET_workable") then
         --         return
@@ -85,7 +70,7 @@ if GetModConfigData("ab_knot_drop_limit") then
         --     end)
         -- end)
 
-        AddPrefabPostInit("ab_portablespicer_item", function(inst)
+        local function AbTraderOnAccept(inst)
             if inst.components.trader == nil or inst.components.trader.onaccept == nil then
                 return
             end
@@ -95,18 +80,9 @@ if GetModConfigData("ab_knot_drop_limit") then
                     giver.components.inventory.GiveItem(item)
                 end
             end
-        end)
-        AddPrefabPostInit("ab_sword", function(inst)
-            if inst.components.trader == nil or inst.components.trader.onaccept == nil then
-                return
-            end
-            inst.components.trader.onaccept = function(inst, giver, item, ...)
-                giver.components.talker:Say("为什么呢？")
-                if inst.components.trader.deleteitemonaccept == false then
-                    giver.components.inventory.GiveItem(item)
-                end
-            end
-        end)
+        end
+        AddPrefabPostInit("ab_portablespicer_item", AbTraderOnAccept)
+        AddPrefabPostInit("ab_sword", AbTraderOnAccept)
 
         -- local function ShouldAcceptItem(inst, item)
         --     return (item.prefab == "abigail_williams_bowknot_wavepoint" or item.prefab == "abigail_williams_psionic_fragments")
@@ -120,27 +96,7 @@ if GetModConfigData("ab_knot_drop_limit") then
         --         inst.components.named:SetName(STRINGS.NAMES.AB_YZJXQ.."\n斩杀："..maxhealth.."%")
         --     end
         -- end
-        AddPrefabPostInit("ab_yzjxq", function(inst)
-            if inst.components.trader == nil or inst.components.trader.onaccept == nil then
-                return
-            end
-            inst.components.trader.onaccept = function(inst, giver, item, ...)
-                giver.components.talker:Say("为什么呢？")
-                if inst.components.trader.deleteitemonaccept == false then
-                    giver.components.inventory.GiveItem(item)
-                end
-            end
-            -- inst.components.trader.test = ShouldAcceptItem
-            -- inst.components.trader.onaccept = function(inst, giver, item,...)
-            --     if item.prefab == "abigail_williams_psionic_fragments" then
-            --         inst.damagelevel = inst.damagelevel + 1
-            --         setname(inst)
-            --     elseif item.prefab == "abigail_williams_bowknot_wavepoint" then
-            --         inst.zhanshalevel = inst.zhanshalevel + 1
-            --         setname(inst,true)
-            --     end
-            -- end
-        end)
+        AddPrefabPostInit("ab_yzjxq", AbTraderOnAccept)
     end
 end
 
@@ -184,7 +140,6 @@ local forbidItem = {
     "cherryruins_resonator",
     "wb_strengthen_bindpaper",
     "wb_strengthen_bindpaper_bundle",
-    "wb_strengthen_bindpaper_container",
     "wb_strengthen_bindpaper_container",
     "wb_strengthen_cleanpaer",
     "wb_strengthen_increase_1_levelpaper",

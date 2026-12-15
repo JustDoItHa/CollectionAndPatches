@@ -459,35 +459,23 @@ AddPrefabPostInit("world", function(inst)
     end
     inst:ListenForEvent("playeractivated", OnMyPlayerActivated, GLOBAL.TheWorld)
 
-    local OnMyPlayerDespawn = function(world, player)
-        print("[global position (CompleteSync)]Player despawned")
+    local function OnPlayerDespawnCommon(world, player, msg)
+        print("[global position (CompleteSync)]" .. msg)
         if not player.success_to_learn_map then
             print("[global position (CompleteSync)]Player failed to learn map data. so not save to buffer.")
             player.success_to_learn_map = false
             return
-        else
-            save_to_buffer(world, player)
         end
+        save_to_buffer(world, player)
+    end
+    local OnMyPlayerDespawn = function(world, player)
+        OnPlayerDespawnCommon(world, player, "Player despawned")
     end
     local OnMyPlayerDespawnAndDelete = function(world, player)
-        print("[global position (CompleteSync)]Player despawned and delete")
-        if not player.success_to_learn_map then
-            print("[global position (CompleteSync)]Player failed to learn map data. so not save to buffer.")
-            player.success_to_learn_map = false
-            return
-        else
-            save_to_buffer(world, player)
-        end
+        OnPlayerDespawnCommon(world, player, "Player despawned and delete")
     end
     local OnMyPlayerDespawnAndMigrate = function(world, data)
-        print("[global position (CompleteSync)]Player despawned and migrate")
-        if not data.player.success_to_learn_map then
-            print("[global position (CompleteSync)]Player failed to learn map data. so not save to buffer.")
-            data.player.success_to_learn_map = false
-            return
-        else
-            save_to_buffer(world, data.player)
-        end
+        OnPlayerDespawnCommon(world, data.player, "Player despawned and migrate")
     end
     inst:ListenForEvent("ms_playerdespawn", OnMyPlayerDespawn, GLOBAL.TheWorld)
     inst:ListenForEvent("ms_playerdespawnanddelete", OnMyPlayerDespawnAndDelete, GLOBAL.TheWorld)
@@ -789,7 +777,6 @@ end)
 if NETWORKPLAYERPOSITIONS then
     --#rezecib this is an alternative to AddPlayerPostInit that avoids the overhead added to all prefabs
     -- note that it only runs on the server, but for our purposes this is what we want
-    local is_dedicated = GLOBAL.TheNet:IsDedicated()
     local function PlayerPostInit(TheWorld, player)
         player:ListenForEvent("setowner", function()
             player:AddComponent("globalposition")
@@ -829,7 +816,6 @@ if NETWORKPLAYERPOSITIONS then
 
             if GLOBAL.world_data_is_empty and not GLOBAL.world_is_newly_created then
                 GLOBAL.TheWorld.shard.components.shard_isgpsnewlyadded:SetIsAddMidway()
-            else
             end
         end
     end)
@@ -1019,6 +1005,22 @@ function TargetIndicator:OnMouseButton(button, down, ...)
     end
 end
 
+local function get_avatar_suffix(self)
+    local starting = "avatar_"
+    if self:IsGhost() then
+        starting = starting .. "ghost_"
+    end
+
+    local ending = ""
+    if self:IsCharacterState1() then
+        ending = "_1"
+    end
+    if self:IsCharacterState2() then
+        ending = "_2"
+    end
+    return starting, ending
+end
+
 --#rezecib Most of this code is adapted from playerbadge
 -- I used playerbadge because that is what's used on the scoreboard, which
 -- also parses the TheNet:GetClientTable() to determine what it shows
@@ -1064,18 +1066,7 @@ function TargetIndicator:GetAvatarAtlas(...)
                 location = MOD_AVATAR_LOCATIONS[self.prefabname]
             end
 
-            local starting = "avatar_"
-            if self:IsGhost() then
-                starting = starting .. "ghost_"
-            end
-
-            local ending = ""
-            if self:IsCharacterState1() then
-                ending = "_1"
-            end
-            if self:IsCharacterState2() then
-                ending = "_2"
-            end
+            local starting, ending = get_avatar_suffix(self)
 
             return location .. starting .. self.prefabname .. ending .. ".xml"
         elseif not self.is_character then
@@ -1093,18 +1084,7 @@ function TargetIndicator:GetAvatar(...)
     if type(self.target.userid) == "userdata" then --this is a globalposition_classified
         local prefab = self.target.parentprefab:value()
         if self.is_mod_character and not self:IsAFK() then
-            local starting = "avatar_"
-            if self:IsGhost() then
-                starting = starting .. "ghost_"
-            end
-
-            local ending = ""
-            if self:IsCharacterState1() then
-                ending = "_1"
-            end
-            if self:IsCharacterState2() then
-                ending = "_2"
-            end
+            local starting, ending = get_avatar_suffix(self)
 
             return starting .. self.prefabname .. ending .. ".tex"
         elseif not self.is_character then
@@ -1284,10 +1264,10 @@ if ENABLEPINGS then
         end
         if pingtype == "delete" then
             --Find the nearest ping and delete it (if it was actually somewhat close)
-            mindistsq, minping = math.huge, nil
-            for _,ping in pairs(pings) do
+            local mindistsq, minping = math.huge, nil
+            for _, ping in pairs(pings) do
                 local px, py, pz = ping.Transform:GetWorldPosition()
-                dq = GLOBAL.distsq(x, z, px, pz)
+                local dq = GLOBAL.distsq(x, z, px, pz)
                 if dq < mindistsq then
                     mindistsq = dq
                     minping = ping
@@ -1392,11 +1372,11 @@ AddClassPostConstruct("widgets/mapwidget", function(MapWidget)
 
         if SHOWPLAYERICONS then
             local p = self:GetWorldMousePosition()
-            mindistsq, gpc = math.huge, nil
-            for k,v in pairs(GLOBAL.TheWorld.net.components.globalpositions.positions) do
-                if not GLOBAL.TheFrontEnd.mutedPlayers[v.parentuserid:value()] then--v.userid:value() ~= "nil" then -- this is a player's position
+            local mindistsq, gpc = math.huge, nil
+            for k, v in pairs(GLOBAL.TheWorld.net.components.globalpositions.positions) do
+                if not GLOBAL.TheFrontEnd.mutedPlayers[v.parentuserid:value()] then --v.userid:value() ~= "nil" then -- this is a player's position
                     local x, y, z = v.Transform:GetWorldPosition()
-                    dq = GLOBAL.distsq(p.x, p.z, x, z)
+                    local dq = GLOBAL.distsq(p.x, p.z, x, z)
                     if dq < mindistsq then
                         mindistsq = dq
                         gpc = v

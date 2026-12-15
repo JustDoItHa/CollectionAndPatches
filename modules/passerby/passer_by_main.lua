@@ -220,7 +220,7 @@ _G.vd_remove_sign = function()
     end
 end
 
-AddPrefabPostInit("treasurechest", function(inst)
+local function OnVisitorChestClose(inst)
     if TheWorld.ismastersim then
         inst:ListenForEvent("onclose", function(inst, data)
             if data.doer and data.doer:HasTag("player") then
@@ -242,31 +242,10 @@ AddPrefabPostInit("treasurechest", function(inst)
             end
         end)
     end
-end)
+end
 
-AddPrefabPostInit("dragonflychest", function(inst)
-    if TheWorld.ismastersim then
-        inst:ListenForEvent("onclose", function(inst, data)
-            if data.doer and data.doer:HasTag("player") then
-                if data.doer.components.leaveanddrop.budiaoluo == false and data.doer.Network:IsServerAdmin() == false and not TUNING.HAS_ANNOUNCE then
-                    for key, value in pairs(preciousitems) do
-                        local num = CheckItmeInPlayer(data.doer, value)
-                        if num > 0 then
-                            local name = _G.STRINGS.NAMES[string.upper(value)]
-                            _G.TheNet:Announce("访客" .. data.doer.name .. "身上有" .. num .. "个" .. name)
-                            if not TUNING.HAS_ANNOUNCE then
-                                TUNING.HAS_ANNOUNCE = true
-                                TheWorld:DoTaskInTime(3, function()
-                                    TUNING.HAS_ANNOUNCE = false
-                                end)
-                            end
-                        end
-                    end
-                end
-            end
-        end)
-    end
-end)
+AddPrefabPostInit("treasurechest", OnVisitorChestClose)
+AddPrefabPostInit("dragonflychest", OnVisitorChestClose)
 
 ---------------------------------------------------搜查东西函数----------------------------------------------------------
 
@@ -320,48 +299,35 @@ end
 
 ------------------------------------------聊天输入指令-----------------------------------------------
 
+local function HandleAdminPlayerCommand(userid, message, method)
+    local player = UserToPlayer(userid)
+    if player and player.Network:IsServerAdmin() then
+        local num = _G.tonumber(string.sub(message, 5, string.len(message)))
+        if num ~= nil then
+            local players = _G.GetPlayerClientTable()
+            if players and players[num] ~= nil and players[num].userid ~= nil then
+                local newplayer = UserToPlayer(players[num].userid)
+                if newplayer ~= nil then
+                    if newplayer.components.leaveanddrop then
+                        newplayer.components.leaveanddrop[method](newplayer.components.leaveanddrop, player)
+                    end
+                    return
+                end
+            end
+            player.components.talker:Say("未找到指定玩家 或者该玩家不在当前世界！")
+            return
+        end
+    end
+end
+
 local Old_Networking_Say = _G.Networking_Say
 _G.Networking_Say = function(guid, userid, name, prefab, message, colour, whisper, isemote, ...)
     local namess = os.date("%Y%m%d%H%M")
     if message and string.sub(message, 1, 4) == "del " then
-        local player = UserToPlayer(userid)
-        if player and player.Network:IsServerAdmin() then
-            local num = _G.tonumber(string.sub(message, 5, string.len(message)))
-            if num ~= nil then
-                local players = _G.GetPlayerClientTable()
-                if players and players[num] ~= nil and players[num].userid ~= nil then
-                    local newplayer = UserToPlayer(players[num].userid)
-                    if newplayer ~= nil then
-                        if newplayer.components.leaveanddrop then
-                            newplayer.components.leaveanddrop:Ban(player)
-                        end
-                        return
-                    end
-                end
-                player.components.talker:Say("未找到指定玩家 或者该玩家不在当前世界！")
-                return
-            end
-        end
+        HandleAdminPlayerCommand(userid, message, "Ban")
         return
     elseif message and string.sub(message, 1, 4) == "add " then
-        local player = UserToPlayer(userid)
-        if player and player.Network:IsServerAdmin() then
-            local num = _G.tonumber(string.sub(message, 5, string.len(message)))
-            if num ~= nil then
-                local players = _G.GetPlayerClientTable()
-                if players and players[num] ~= nil and players[num].userid ~= nil then
-                    local newplayer = UserToPlayer(players[num].userid)
-                    if newplayer ~= nil then
-                        if newplayer.components.leaveanddrop then
-                            newplayer.components.leaveanddrop:TiSheng(player)
-                        end
-                        return
-                    end
-                end
-                player.components.talker:Say("未找到指定玩家 或者该玩家不在当前世界！")
-                return
-            end
-        end
+        HandleAdminPlayerCommand(userid, message, "TiSheng")
         return
     elseif message and string.sub(message, 1, 5) == "find " then
         local sendplayer = UserToPlayer(userid)

@@ -563,8 +563,7 @@ local function Positioncheck(v)
     end
 end
 
-local function DoRemoveX(X)
-    local list = {}
+local function announce_clean_start()
     if not GLOBAL.TheShard:IsSecondary() then
         if lang == "zh" then
             TheNet:Announce(lightbulb .. "开始清理" .. lightbulb)
@@ -572,29 +571,20 @@ local function DoRemoveX(X)
             TheNet:Announce(lightbulb .. "Server Cleaning begin" .. lightbulb)
         end
     end
-    for k, v in pairs(GLOBAL.Ents) do
-        -- 下面是修改部分，添加了风滚草的清理，同样加标志定时清理
-        if type(v.prefab) == "string" then
-            if isX(v.prefab, X) then
-                v:Remove()
-                local numm = list[v.name .. "  " .. v.prefab]
-                if numm == nil then
-                    list[v.name .. "  " .. v.prefab] = 1
-                else
-                    numm = numm + 1
-                    list[v.name .. "  " .. v.prefab] = numm
-                end
-            end
-        end
-    end
+end
 
+local function add_wiped(list, key)
+    list[key] = (list[key] or 0) + 1
+end
+
+local function announce_wiped(list, zh_text)
     --如果list为空就不宣告
     if GLOBAL.next(list) ~= nil then
         for k, v in pairs(list) do
             print("wiped", v, k)
             if not GLOBAL.TheShard:IsSecondary() then
                 if lang == "zh" then
-                    TheNet:Announce(lightbulb .. "清理发现 " .. v .. " 组/个 " .. k .. lightbulb)
+                    TheNet:Announce(lightbulb .. zh_text .. v .. " 组/个 " .. k .. lightbulb)
                 else
                     TheNet:Announce(lightbulb .. "find " .. v .. k .. lightbulb)
                 end
@@ -611,16 +601,26 @@ local function DoRemoveX(X)
     end
 end
 
+local function DoRemoveX(X)
+    local list = {}
+    announce_clean_start()
+    for k, v in pairs(GLOBAL.Ents) do
+        -- 下面是修改部分，添加了风滚草的清理，同样加标志定时清理
+        if type(v.prefab) == "string" then
+            if isX(v.prefab, X) then
+                v:Remove()
+                add_wiped(list, v.name .. "  " .. v.prefab)
+            end
+        end
+    end
+
+    announce_wiped(list, "清理发现 ")
+end
+
 local function DoRemove()
     local list = {}
     local Removesign_c = {}
-    if not GLOBAL.TheShard:IsSecondary() then
-        if lang == "zh" then
-            TheNet:Announce(lightbulb .. "开始清理" .. lightbulb)
-        else
-            TheNet:Announce(lightbulb .. "Server Cleaning begin" .. lightbulb)
-        end
-    end
+    announce_clean_start()
     for k, v in pairs(GLOBAL.Ents) do
         if type(v.prefab) == "string" then
             if v.components and v.components.inventoryitem and v.components.inventoryitem.owner == nil then
@@ -630,13 +630,7 @@ local function DoRemove()
                     if WhiteArea(v) then
                         if v:HasTag("RemoveCountOne") and Positioncheck(v) then
                             v:Remove()
-                            local numm = list[v.name .. "  " .. v.prefab]
-                            if numm == nil then
-                                list[v.name .. "  " .. v.prefab] = 1
-                            else
-                                numm = numm + 1
-                                list[v.name .. "  " .. v.prefab] = numm
-                            end
+                            add_wiped(list, v.name .. "  " .. v.prefab)
                         else
                             v:AddTag("RemoveCountOne")
                             local x, y, z = v.Transform:GetWorldPosition()
@@ -648,27 +642,7 @@ local function DoRemove()
         end
     end
     Removesign = Removesign_c
-    --如果list为空就不宣告
-    if GLOBAL.next(list) ~= nil then
-        for k, v in pairs(list) do
-            print("wiped", v, k)
-            if not GLOBAL.TheShard:IsSecondary() then
-                if lang == "zh" then
-                    TheNet:Announce(lightbulb .. "清理发现 " .. v .. " 组/个 " .. k .. lightbulb)
-                else
-                    TheNet:Announce(lightbulb .. "find " .. v .. k .. lightbulb)
-                end
-            end
-        end
-        print("Wiping Done!")
-        if not GLOBAL.TheShard:IsSecondary() then
-            if lang == "zh" then
-                TheNet:Announce(lightbulb .. "服务器清理完毕" .. lightbulb)
-            else
-                TheNet:Announce(lightbulb .. "Server Cleaning Done" .. lightbulb)
-            end
-        end
-    end
+    announce_wiped(list, "清理发现 ")
 end
 
 local function DoStrongRemove()
@@ -680,13 +654,7 @@ local function DoStrongRemove()
                 if v.components.inventoryitem == nil or (v.components.inventoryitem and v.components.inventoryitem.owner == nil) then
                     if v:HasTag("RemoveCountOne") then
                         v:Remove()
-                        local numm = list[v.name .. "  " .. v.prefab]
-                        if numm == nil then
-                            list[v.name .. "  " .. v.prefab] = 1
-                        else
-                            numm = numm + 1
-                            list[v.name .. "  " .. v.prefab] = numm
-                        end
+                        add_wiped(list, v.name .. "  " .. v.prefab)
                     else
                         v:AddTag("RemoveCountOne")
                     end
@@ -695,40 +663,14 @@ local function DoStrongRemove()
         end
     end
 
-    --如果list为空就不宣告
-    if GLOBAL.next(list) ~= nil then
-        for k, v in pairs(list) do
-            print("wiped", v, k)
-            if not GLOBAL.TheShard:IsSecondary() then
-                if lang == "zh" then
-                    TheNet:Announce(lightbulb .. "强力清理了 " .. v .. " 组/个 " .. k .. lightbulb)
-                else
-                    TheNet:Announce(lightbulb .. "find " .. v .. k .. lightbulb)
-                end
-            end
-        end
-        print("Wiping Done!")
-        if not GLOBAL.TheShard:IsSecondary() then
-            if lang == "zh" then
-                TheNet:Announce(lightbulb .. "服务器清理完毕" .. lightbulb)
-            else
-                TheNet:Announce(lightbulb .. "Server Cleaning Done" .. lightbulb)
-            end
-        end
-    end
+    announce_wiped(list, "强力清理了 ")
 end
 
 local function AutoDoRemove()
     local list = {}
     local countList = {}
     local Removesign_c = {}
-    if not GLOBAL.TheShard:IsSecondary() then
-        if lang == "zh" then
-            TheNet:Announce(lightbulb .. "开始清理" .. lightbulb)
-        else
-            TheNet:Announce(lightbulb .. "Server Cleaning begin" .. lightbulb)
-        end
-    end
+    announce_clean_start()
     local ents_copy = {}
     local ents_num = 0
     for k, v in pairs(Ents) do
@@ -762,13 +704,7 @@ local function AutoDoRemove()
                     if v and v:IsValid() and WhiteArea(v) then
                         if v and v:IsValid() and ((v:HasTag("RemoveCountOne") and (Positioncheck(v) or strong_clean)) or max_clean) then
                             v:Remove()
-                            local numm = list[v.name .. "  " .. v_prefab]
-                            if numm == nil then
-                                list[v.name .. "  " .. v_prefab] = 1
-                            else
-                                numm = numm + 1
-                                list[v.name .. "  " .. v_prefab] = numm
-                            end
+                            add_wiped(list, v.name .. "  " .. v_prefab)
                             Sleep(math.min(0.01, 60 / ents_num))
                         else
                             v:AddTag("RemoveCountOne")
@@ -784,27 +720,7 @@ local function AutoDoRemove()
 
     end
     Removesign = Removesign_c
-    --如果list为空就不宣告
-    if GLOBAL.next(list) ~= nil then
-        for k, v in pairs(list) do
-            print("wiped", v, k)
-            if not GLOBAL.TheShard:IsSecondary() then
-                if lang == "zh" then
-                    TheNet:Announce(lightbulb .. "清理发现 " .. v .. " 组/个 " .. k .. lightbulb)
-                else
-                    TheNet:Announce(lightbulb .. "find " .. v .. k .. lightbulb)
-                end
-            end
-        end
-        print("Wiping Done!")
-        if not GLOBAL.TheShard:IsSecondary() then
-            if lang == "zh" then
-                TheNet:Announce(lightbulb .. "服务器清理完毕" .. lightbulb)
-            else
-                TheNet:Announce(lightbulb .. "Server Cleaning Done" .. lightbulb)
-            end
-        end
-    end
+    announce_wiped(list, "清理发现 ")
 end
 
 -- local function WorldPeriodicRemove(inst)

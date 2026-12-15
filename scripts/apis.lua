@@ -21,14 +21,8 @@ if not table.size then
     table.size = GetTableSize
 end
 local function GetKeyString(key)
-    if type(key) == "table" then
-        return tostring(key)
-    end
     if type(key) == "userdata" then
         return "[c]" .. tostring(key)
-    end
-    if type(key) == "function" then
-        return tostring(key)
     end
     return tostring(key)
 end
@@ -37,18 +31,14 @@ local function GetTableString(t, current_depth, max_depth, indent, last_indent_s
         last_indent_string = ""
     end
     local tail = last_indent_string
-    for i = 1, indent do
-        last_indent_string = last_indent_string .. "\t"
-    end
-    local head = "{\n"
-    local str = ""
+    last_indent_string = last_indent_string .. string.rep("\t", indent)
     if type(t) ~= "table" then
         return GetKeyString(t)
     end
     if current_depth >= max_depth then
         return "{...}"
     end
-    str = ""
+    local str = ""
     for k, v in pairs(t) do
         if blacklist and table.has(blacklist, k) then
         elseif type(v) == "table" then
@@ -61,7 +51,7 @@ local function GetTableString(t, current_depth, max_depth, indent, last_indent_s
     if str == "" then
         return "{}"
     end
-    return head .. str .. tail .. "}"
+    return "{\n" .. str .. tail .. "}"
 end
 if not table.tostring then
     table.tostring = function(t, indent, maxdepth, blacklist)
@@ -402,8 +392,8 @@ end
 
 function GetConfig(key, isClient, modname)
     -- remove annoying ch
-    local ret = {}
     if type(key) == "table" then
+        local ret = {}
         FilterArray(key, function(k)
             ret[k] = GetModConfigData(k, isClient)
         end)
@@ -437,7 +427,6 @@ function MakeAsset(assettype, name, folder, format)
         folder = folder .. "/"
     end
     if not format then
-        format = nil
         if assettype == "SOUND" then
             format = "fsb"
         elseif assettype == "SOUNDPACKAGE" then
@@ -561,31 +550,25 @@ utils = {
 }
 postinitutils = {
     prefab = function(name, fn)
-        MapDict(GLOBAL.Ents or {}, function(_, inst)
-            if VerifyInst(inst) then
-                if inst.prefab == name then
-                    fn(inst)
-                end
+        for _, inst in pairs(GLOBAL.Ents or {}) do
+            if VerifyInst(inst) and inst.prefab == name then
+                fn(inst)
             end
-        end)
+        end
     end,
     tag = function(name, fn)
-        MapDict(GLOBAL.Ents or {}, function(_, inst)
-            if VerifyInst(inst) then
-                if inst:HasTag(name) then
-                    fn(inst)
-                end
+        for _, inst in pairs(GLOBAL.Ents or {}) do
+            if VerifyInst(inst) and inst:HasTag(name) then
+                fn(inst)
             end
-        end)
+        end
     end,
     tags = function(names, fn)
-        MapDict(GLOBAL.Ents or {}, function(_, inst)
-            if VerifyInst(inst) then
-                if inst:HasTags(names) then
-                    fn(inst)
-                end
+        for _, inst in pairs(GLOBAL.Ents or {}) do
+            if VerifyInst(inst) and inst:HasTags(names) then
+                fn(inst)
             end
-        end)
+        end
     end,
     theplayer = function(fn)
         if VerifyPlayer() then
@@ -723,8 +706,7 @@ function GetLanguageName()
         zhr = "chinese",
         zht = "chinese"
     }
-    lang = language[lang] or lang
-    return lang, traditional
+    return language[lang] or lang, traditional
 end
 
 function GetValue(obj, key)
@@ -817,19 +799,18 @@ function GetValueSuccessive(obj, ...)
     end
     return obj, value, up
 end
+local function packRawArgs(args, n)
+    local str = ""
+    for i = 1, n do
+        str = str .. tostring(args[i]) .. " "
+    end
+    return str
+end
 -- end at nil, safe
 function packstring(...)
-    local n = select('#', ...)
-    n = math.min(n, 10)
+    local n = math.min(select('#', ...), 10)
     local args = {...}
-    local function safepack(args, n)
-        local str = ""
-        for i = 1, n do
-            str = str .. tostring(args[i]) .. " "
-        end
-        return str
-    end
-    local success, str = pcall(safepack, args, n)
+    local success, str = pcall(packRawArgs, args, n)
     if success and str then
         return str
     end
@@ -840,7 +821,7 @@ end
 function catstring(...)
     local args = {...}
     local str = ""
-    for k, v in pairs(args) do
+    for k, v in ipairs(args) do
         str = str .. tostring(v)
     end
     return str

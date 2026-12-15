@@ -115,23 +115,10 @@ local body_symbol_onunequip = {
     orangeamulet = "orangeamulet",
     greenamulet = "greenamulet",
     yellowamulet = "yellowamulet",
-    sculpture_rooknose = "swap_sculpture_rooknose",
-    sculpture_knighthead = "swap_sculpture_knighthead",
-    sculpture_bishophead = "swap_sculpture_bishophead",
-    sunkenchest = "swap_sunken_treasurechest",
-    armorsnurtleshell = "armor_slurtleshell",
-    onemanband = "armor_onemanband",
-    glassblock = "swap_glass_block",
-    glassspike_short = "swap_glass_spike",
-    glassspike_med = "swap_glass_spike",
-    glassspike_tall = "swap_glass_spike",
-    moon_altar_idol = "swap_altar_idolpiece",
-    moon_altar_glass = "swap_altar_glasspiece",
-    moon_altar_seed = "swap_altar_seedpiece",
-    moon_altar_crown = "swap_altar_crownpiece",
-    moon_altar_ward = "swap_altar_wardpiece",
-    moon_altar_icon = "swap_altar_iconpiece",
 }
+for k, v in pairs(body_symbol_onequip) do
+    body_symbol_onunequip[k] = v
+end
 
 local bag_symbol = {
     krampus_sack = "swap_krampus_sack",
@@ -157,7 +144,7 @@ local upvaluehelper = require "utils/upvaluehelp_cap"
 ---BEGIN No idea why this is necessary but okay
 if not table_var.invert then
     table_var.invert = function(t)
-        r = {}
+        local r = {}
         for k, v in pairs(t) do
             r[v] = k
         end
@@ -165,20 +152,27 @@ if not table_var.invert then
     end
 end
 
+local function find_upvalue(val, name)
+    local i = 1
+    while true do
+        local upname, value = debug.getupvalue(val, i)
+        if upname == name then
+            return i, value
+        elseif upname == nil then
+            return nil
+        end
+        i = i + 1
+    end
+end
+
 local function getval(fn, path)
     local val = fn
     for entry in path:gmatch("[^%.]+") do
-        local i = 1
-        while true do
-            local name, value = debug.getupvalue(val, i)
-            if name == entry then
-                val = value
-                break
-            elseif name == nil then
-                return
-            end
-            i = i + 1
+        local i, value = find_upvalue(val, entry)
+        if i == nil then
+            return
         end
+        val = value
     end
     return val
 end
@@ -188,17 +182,10 @@ local function setval(fn, path, new)
     local prev
     local i
     for entry in path:gmatch("[^%.]+") do
-        i = 1
         prev = val
-        while true do
-            local name, value = debug.getupvalue(val, i)
-            if name == entry then
-                val = value
-                break
-            elseif name == nil then
-                return
-            end
-            i = i + 1
+        i, val = find_upvalue(val, entry)
+        if i == nil then
+            return
         end
     end
     debug.setupvalue(prev, i, new)
@@ -655,14 +642,19 @@ if setting_amulet_slot and (not DST or IsServer) then
     function amuletpostinit(inst)
         inst.components.equippable.equipslot = EQUIPSLOTS.NECK or EQUIPSLOTS.BODY
     end
-    AddPrefabPostInit("amulet", amuletpostinit)
-    AddPrefabPostInit("blueamulet", amuletpostinit)
-    AddPrefabPostInit("purpleamulet", amuletpostinit)
-    AddPrefabPostInit("orangeamulet", amuletpostinit)
-    AddPrefabPostInit("greenamulet", amuletpostinit)
-    AddPrefabPostInit("yellowamulet", amuletpostinit)
-    AddPrefabPostInit("ancient_amulet_red", amuletpostinit)
-    AddPrefabPostInit("klaus_amulet", amuletpostinit)
+    local amulet_prefabs = {
+        "amulet",
+        "blueamulet",
+        "purpleamulet",
+        "orangeamulet",
+        "greenamulet",
+        "yellowamulet",
+        "ancient_amulet_red",
+        "klaus_amulet",
+    }
+    for _, prefab in ipairs(amulet_prefabs) do
+        AddPrefabPostInit(prefab, amuletpostinit)
+    end
 end
 
 local function bagonequip(inst, owner)
@@ -711,22 +703,27 @@ if setting_backpack_slot and (IsServer or not DST) then
         inst.components.equippable:SetOnUnequip(bagonunequip)
     end
 
-    AddPrefabPostInit("backpack", bagpostinit)
-    AddPrefabPostInit("krampus_sack", bagpostinit)
-    AddPrefabPostInit("icepack", bagpostinit)
-    AddPrefabPostInit("piggyback", bagpostinit)
-    AddPrefabPostInit("candybag", bagpostinit)
-    AddPrefabPostInit("seasack", bagpostinit)
-    AddPrefabPostInit("spicepack", bagpostinit)
-    AddPrefabPostInit("thatchpack", bagpostinit)
-    AddPrefabPostInit("scaledpack", bagpostinit)
-    AddPrefabPostInit("giantsfoot", bagpostinit)
+    local bag_prefabs = {
+        "backpack",
+        "krampus_sack",
+        "icepack",
+        "piggyback",
+        "candybag",
+        "seasack",
+        "spicepack",
+        "thatchpack",
+        "scaledpack",
+        "giantsfoot",
+        "wool_sack",
+        "equip_pack",
+        "blubber_rucksack",
+        "seedpouch", -- 08122020 Big seed fix
+    }
     --AddPrefabPostInit("backcub", bagpostinit)
     --AddPrefabPostInit("boltwingout", bagpostinit)
-    AddPrefabPostInit("wool_sack", bagpostinit)
-    AddPrefabPostInit("equip_pack", bagpostinit)
-    AddPrefabPostInit("blubber_rucksack", bagpostinit)
-    AddPrefabPostInit("seedpouch", bagpostinit) ---08122020 Big seed fix
+    for _, prefab in ipairs(bag_prefabs) do
+        AddPrefabPostInit(prefab, bagpostinit)
+    end
 
     local function bandonequip(inst, owner, fn)
         owner.AnimState:OverrideSymbol("swap_body_tall", "swap_one_man_band", "swap_body_tall")
@@ -958,8 +955,9 @@ if setting_compass_slot then
 
     if IsServer then
         AddPrefabPostInit("compass", compasspostinit)
-        AddPrefabPostInit("lantern", lanternpostinit)
-        AddPrefabPostInit("redlantern", lanternpostinit)
+        for _, prefab in ipairs({ "lantern", "redlantern" }) do
+            AddPrefabPostInit(prefab, lanternpostinit)
+        end
     end
     AddClassPostConstruct("widgets/hudcompass", hudcompasspostconstruct)
 end

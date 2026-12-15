@@ -6,6 +6,24 @@ local function vaild_check_button_icefurnace(inst)
 	return inst.replica.container ~= nil
 end
 
+local function close_icefurnace(inst, doer)
+	if inst.components.container ~= nil then
+		inst.components.container:Close()
+	elseif inst.replica.container ~= nil and not inst.replica.container:IsBusy() then
+		SendRPCToServer(RPC.DoWidgetButtonAction, nil, inst)
+	end
+end
+
+local function itemtest_icefurnace(container, item, slot)
+	if item:HasTag("smallcreature") then
+		return false
+	end
+	if item:HasTag("icebox_valid") or item:HasTag("fresh") or item:HasTag("stale") or item:HasTag("spoiled") then
+		return true
+	end
+	return false
+end
+
 	--3x1
 
 params.icefurnace_container_3x1 = 
@@ -27,28 +45,14 @@ params.icefurnace_container_3x1 =
 		{
 			text = is_english_icefurnace and "Close" or "关闭",
 			position = Vector3(0, -65, 0),
-			fn = function(inst, doer)
-				if inst.components.container ~= nil then
-					inst.components.container:Close()
-				elseif inst.replica.container ~= nil and not inst.replica.container:IsBusy() then
-					SendRPCToServer(RPC.DoWidgetButtonAction, nil, inst)
-				end
-			end,
+			fn = close_icefurnace,
 			validfn = vaild_check_button_icefurnace,
 		},
 	},
 	
 	type = "furnace",
 
-    itemtestfn = function(container, item, slot)
-		if item:HasTag("smallcreature") then
-			return false
-		end
-		if item:HasTag("icebox_valid") or item:HasTag("fresh") or item:HasTag("stale") or item:HasTag("spoiled") then
-			return true
-		end
-		return false
-    end,
+	itemtestfn = itemtest_icefurnace,
 }
 
 	--3x2
@@ -67,28 +71,14 @@ params.icefurnace_container_3x2 =
 		{
 			text = is_english_icefurnace and "Close" or "关闭",
 			position = Vector3(0, -96, 0),
-			fn = function(inst, doer)
-				if inst.components.container ~= nil then
-					inst.components.container:Close()
-				elseif inst.replica.container ~= nil and not inst.replica.container:IsBusy() then
-					SendRPCToServer(RPC.DoWidgetButtonAction, nil, inst)
-				end
-			end,
+			fn = close_icefurnace,
 			validfn = vaild_check_button_icefurnace,
 		},
 	},
 	
 	type = "furnace",
 
-    itemtestfn = function(container, item, slot)
-		if item:HasTag("smallcreature") then
-			return false
-		end
-		if item:HasTag("icebox_valid") or item:HasTag("fresh") or item:HasTag("stale") or item:HasTag("spoiled") then
-			return true
-		end
-		return false
-    end,
+	itemtestfn = itemtest_icefurnace,
 }
 
 for y = 1, 0, -1 do
@@ -113,28 +103,14 @@ params.icefurnace_container_3x3 =
 		{
 			text = is_english_icefurnace and "Close" or "关闭",
 			position = Vector3(0, -132.5, 0),
-			fn = function(inst, doer)
-				if inst.components.container ~= nil then
-					inst.components.container:Close()
-				elseif inst.replica.container ~= nil and not inst.replica.container:IsBusy() then
-					SendRPCToServer(RPC.DoWidgetButtonAction, nil, inst)
-				end
-			end,
+			fn = close_icefurnace,
 			validfn = vaild_check_button_icefurnace,
 		},
 	},
 	
 	type = "furnace",
 
-    itemtestfn = function(container, item, slot)
-		if item:HasTag("smallcreature") then
-			return false
-		end
-		if item:HasTag("icebox_valid") or item:HasTag("fresh") or item:HasTag("stale") or item:HasTag("spoiled") then
-			return true
-		end
-		return false
-    end,
+	itemtestfn = itemtest_icefurnace,
 }
 
 for y = 2, 0, -1 do
@@ -159,28 +135,14 @@ params.icefurnace_container_3x4 =
 		{
 			text = is_english_icefurnace and "Close" or "关闭",
 			position = Vector3(0, -166, 0),
-			fn = function(inst, doer)
-				if inst.components.container ~= nil then
-					inst.components.container:Close()
-				elseif inst.replica.container ~= nil and not inst.replica.container:IsBusy() then
-					SendRPCToServer(RPC.DoWidgetButtonAction, nil, inst)
-				end
-			end,
+			fn = close_icefurnace,
 			validfn = vaild_check_button_icefurnace,
 		},
 	},
 	
 	type = "furnace",
 	
-    itemtestfn = function(container, item, slot)
-		if item:HasTag("smallcreature") then
-			return false
-		end
-		if item:HasTag("icebox_valid") or item:HasTag("fresh") or item:HasTag("stale") or item:HasTag("spoiled") then
-			return true
-		end
-		return false
-    end,	
+	itemtestfn = itemtest_icefurnace,
 }
 
 for y = 2.5, -0.5, -1 do
@@ -205,28 +167,14 @@ params.icefurnace_container_3x5 =
 		{
 			text = is_english_icefurnace and "Close" or "关闭",
 			position = Vector3(0, -348, 0),
-			fn = function(inst, doer)
-				if inst.components.container ~= nil then
-					inst.components.container:Close()
-				elseif inst.replica.container ~= nil and not inst.replica.container:IsBusy() then
-					SendRPCToServer(RPC.DoWidgetButtonAction, nil, inst)
-				end
-			end,
+			fn = close_icefurnace,
 			validfn = vaild_check_button_icefurnace,
 		},
 	},
 	
 	type = "furnace",
 	
-    itemtestfn = function(container, item, slot)
-		if item:HasTag("smallcreature") then
-			return false
-		end
-		if item:HasTag("icebox_valid") or item:HasTag("fresh") or item:HasTag("stale") or item:HasTag("spoiled") then
-			return true
-		end
-		return false
-    end,	
+	itemtestfn = itemtest_icefurnace,
 }
 
 for y = 1, -3, -1 do

@@ -404,6 +404,17 @@ local function GetSeason()
     end
 end
 
+local function override_remove_ingredients(player)
+    local Old_RemoveIngredients = player.components.builder.RemoveIngredients
+    player.components.builder.RemoveIngredients = function(self, inst, recname)
+        player.components.builder.RemoveIngredients = Old_RemoveIngredients
+        Old_RemoveIngredients(self, inst, recname)
+        player.components.builder:UnlockRecipe(recname)
+        player.components.builder:GiveAllRecipes()
+        player.novicepacks_build = nil
+    end
+end
+
 local OnPlayerSpawn = function(src, player)
     if PACKS_SCIENCE == 5 then
         player.components.builder.ancient_bonus = 4
@@ -517,14 +528,7 @@ local OnPlayerSpawn = function(src, player)
             if PACKS_BUILD > 0 and TheWorldState.cycles <= 10 and build_list.number < PACKS_BUILD and build_list[player.userid] == nil and player.components and player.components.builder and math.random() < 0.7 then
                 player.components.builder:GiveAllRecipes()
                 player.novicepacks_build = 1
-                local Old_RemoveIngredients = player.components.builder.RemoveIngredients
-                player.components.builder.RemoveIngredients = function(self, inst, recname)
-                    player.components.builder.RemoveIngredients = Old_RemoveIngredients
-                    Old_RemoveIngredients(self, inst, recname)
-                    player.components.builder:UnlockRecipe(recname)
-                    player.components.builder:GiveAllRecipes()
-                    player.novicepacks_build = nil
-                end
+                override_remove_ingredients(player)
                 build_list.number = build_list.number + 1
                 build_list[player.userid] = true
                 player.novicepacks.ispacks = true
@@ -604,14 +608,7 @@ local OnPlayerJoin = function(src, player)
     if player.novicepacks_build == 2 then
         player:DoTaskInTime(1, function()
             player.components.builder:GiveAllRecipes()
-            local Old_RemoveIngredients = player.components.builder.RemoveIngredients
-            player.components.builder.RemoveIngredients = function(self, inst, recname)
-                player.components.builder.RemoveIngredients = Old_RemoveIngredients
-                Old_RemoveIngredients(self, inst, recname)
-                player.components.builder:UnlockRecipe(recname)
-                player.components.builder:GiveAllRecipes()
-                player.novicepacks_build = nil
-            end
+            override_remove_ingredients(player)
             if player.components.talker then
                 player.components.talker:Say(MY_STRINGS.build_packs_say)
             end

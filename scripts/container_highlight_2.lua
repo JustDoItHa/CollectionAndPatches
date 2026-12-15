@@ -190,6 +190,21 @@ local function FindItem(inst, item, isfood)
 	SendModRPCToServer(GetModRPC("FINDER_REDUX", "FIND"), item, isfood)
 end
 
+local function HighlightItemWithTimeout(owner, item)
+	FindItem(owner, nil)
+	if item then
+		if UnHighlightTask then
+			UnHighlightTask:Cancel()
+			UnHighlightTask = nil
+		end
+		FindItem(owner, item)
+		UnHighlightTask = owner:DoTaskInTime(8, function()
+			FindItem(owner, nil)
+			UnHighlightTask = nil
+		end)
+	end
+end
+
 -- activeitem
 AddPlayerPostInit(function(inst)
 	if not inst then
@@ -224,19 +239,7 @@ if Highlight_ingredientui ~= 3 then
 			local _OnGainFocus = self.OnGainFocus or pass
 			function self:OnGainFocus(...)
 				-- 先清空高亮
-				FindItem(self.owner, nil)
-				if self.product then
-					if UnHighlightTask then
-						UnHighlightTask:Cancel()
-						UnHighlightTask = nil
-					end
-					FindItem(self.owner, self.product)
-					UnHighlightTask = self.owner:DoTaskInTime(8, function ()
-						FindItem(self.owner, nil)
-						UnHighlightTask = nil
-					end)
-
-				end
+				HighlightItemWithTimeout(self.owner, self.product)
 				return _OnGainFocus(self, ...)
 			end
 		else
@@ -244,18 +247,7 @@ if Highlight_ingredientui ~= 3 then
 			self.OnControl = function(self, control, down, ...)
 				if control == CONTROL_SECONDARY and down and self.focus then
 					TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/click_move")
-					FindItem(self.owner, nil)
-					if self.product then
-						if UnHighlightTask then
-							UnHighlightTask:Cancel()
-							UnHighlightTask = nil
-						end
-						FindItem(self.owner, self.product)
-						UnHighlightTask = self.owner:DoTaskInTime(8, function ()
-							FindItem(self.owner, nil)
-							UnHighlightTask = nil
-						end)
-					end
+					HighlightItemWithTimeout(self.owner, self.product)
 					return _OnControl(self, control, down, ...)
 				end
 			end
@@ -270,18 +262,7 @@ if Highlight_craftingmenu_pinslot ~= 3 then
 			local _OnGainFocus = self.OnGainFocus or pass
 			function self:OnGainFocus(...)
 				-- 先清空高亮
-				FindItem(self.owner, nil)
-				if self.recipe_name then
-					if UnHighlightTask then
-						UnHighlightTask:Cancel()
-						UnHighlightTask = nil
-					end
-					FindItem(self.owner, self.recipe_name)
-					UnHighlightTask = self.owner:DoTaskInTime(8, function ()
-						FindItem(self.owner, nil)
-						UnHighlightTask = nil
-					end)
-				end
+				HighlightItemWithTimeout(self.owner, self.recipe_name)
 				return _OnGainFocus(self, ...)
 			end
 		else
@@ -289,18 +270,7 @@ if Highlight_craftingmenu_pinslot ~= 3 then
 			self.OnControl = function(self, control, down, ...)
 				if control == CONTROL_SECONDARY and down and self.focus then
 					TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/click_move")
-					FindItem(self.owner, nil)
-					if self.recipe_name then
-						if UnHighlightTask then
-							UnHighlightTask:Cancel()
-							UnHighlightTask = nil
-						end
-						FindItem(self.owner, self.recipe_name)
-						UnHighlightTask = self.owner:DoTaskInTime(8, function ()
-							FindItem(self.owner, nil)
-							UnHighlightTask = nil
-						end)
-					end
+					HighlightItemWithTimeout(self.owner, self.recipe_name)
 				end
 				return _OnControl(self, control, down, ...)
 			end
@@ -330,16 +300,7 @@ AddClassPostConstruct("widgets/redux/craftingmenu_widget",function(self,...)
 					local recipe = items[index].recipe
 					if recipe and (recipe.name or recipe.product) then
 						TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/click_move")
-						FindItem(self.owner, nil)
-						if UnHighlightTask then
-							UnHighlightTask:Cancel()
-							UnHighlightTask = nil
-						end
-						FindItem(self.owner, recipe.name or recipe.product)
-						UnHighlightTask = self.owner:DoTaskInTime(8, function ()
-							FindItem(self.owner, nil)
-							UnHighlightTask = nil
-						end)
+						HighlightItemWithTimeout(self.owner, recipe.name or recipe.product)
 					end
 				end
 			end

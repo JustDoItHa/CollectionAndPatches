@@ -35,7 +35,7 @@ end
 function PersistentData:Save(callback)
     if self.dirty then
         local str = json.encode(self.persistdata)
-        local insz, outsz = SavePersistentString(self:GetSaveName(), str, ENCODE_SAVES, callback)
+        SavePersistentString(self:GetSaveName(), str, ENCODE_SAVES, callback)
     elseif callback then
         callback(true)
     end
