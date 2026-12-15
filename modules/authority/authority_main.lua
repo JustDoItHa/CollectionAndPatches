@@ -447,7 +447,7 @@ end
 
 local function Load_Info(inst, data)
     -- inst:SetPersistData(data)
-    if GetModConfigData("SaveInfo") then
+    if GetModConfigData("player_authority_SaveInfo") then
         if data ~= nil then
             for k, v in pairs(data) do
                 local cmp = inst.components[k]

@@ -1656,7 +1656,7 @@ configuration_options[#configuration_options + 1] = AddConfigOption("drop_multip
         { { description = "极低(0.1)", data = 0.1 },
           { description = "很低(0.25)", data = 0.25 },
           { description = "低(0.5)", data = 0.5 },
-          { description = "较低(0.75)", data = 75 },
+          { description = "较低(0.75)", data = 0.75 },
           { description = "默认(1.0)", data = 1 },
           { description = "较高(1.25)", data = 1.25 },
           { description = "高(1.5)", data = 1.5 },

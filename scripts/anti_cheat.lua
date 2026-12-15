@@ -125,28 +125,27 @@ local function ExecuteBtMods(inst)
             table.insert(EnabledBtMods,
                     { mod_name = mod_name, modinfo_name = modinfo_name })
         end
-        if #EnabledBtMods > 0 then
-            local errormessage = ErrorMessage.TIP
-            if CheckMode then
-                errormessage = errormessage .. ErrorMessage.wtips
+    end
+    if #EnabledBtMods > 0 then
+        local errormessage = ErrorMessage.TIP
+        if CheckMode then
+            errormessage = errormessage .. ErrorMessage.wtips
 
-            else
-                errormessage = errormessage .. ErrorMessage.btips
-            end
-
-            for k, v in pairs(EnabledBtMods) do
-                local mod_name = v.mod_name
-                local modinfo_name = v.modinfo_name
-                local modstring = string.format(ErrorMessage.MODINFO,
-                        modinfo_name, mod_name)
-                errormessage = errormessage .. modstring
-            end
-            -- GLOBAL.assert(nil,errormessage)
-            _G.ThePlayer.components.talker:Say(errormessage, 10)
-            -- print(errormessage)
-            breakgame(inst)
-
+        else
+            errormessage = errormessage .. ErrorMessage.btips
         end
+
+        for k, v in pairs(EnabledBtMods) do
+            local mod_name = v.mod_name
+            local modinfo_name = v.modinfo_name
+            local modstring = string.format(ErrorMessage.MODINFO,
+                    modinfo_name, mod_name)
+            errormessage = errormessage .. modstring
+        end
+        -- GLOBAL.assert(nil,errormessage)
+        _G.ThePlayer.components.talker:Say(errormessage, 10)
+        -- print(errormessage)
+        breakgame(inst)
     end
 
 end

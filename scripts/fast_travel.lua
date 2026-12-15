@@ -3,13 +3,6 @@ GLOBAL.setmetatable(env, { __index = function(t, k)
     return GLOBAL.rawget(GLOBAL, k)
 end, })
 
-local LAN_CN = GetModConfigData("CH_LANG")
-if LAN_CN then
-    require 'lang/nana_teleport_cn'
-else
-    require 'lang/nana_teleport_en'
-end
-
 -- local require = GLOBAL.require
 local TravelScreen = require "screens/travelscreen"
 

@@ -16,12 +16,12 @@ GLOBAL.setmetatable(
     }
 )
 ----------------------------------------------------------------------------------------------------
-local ModConfigLanguage = GetModConfigData("Language")
+local ModConfigLanguage = GetModConfigData("Language_cn")
 local Language = function(english,chinese)
     if ModConfigLanguage then
-        return english
-    else
         return chinese
+    else
+        return english
     end
 end
 ----------------------------------------------------------------------------------------------------
