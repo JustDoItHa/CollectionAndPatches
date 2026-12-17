@@ -277,6 +277,13 @@ end
 
 -- 木牌传送
 if GetModConfigData("fast_travel") == true then
+    local locale_l = LOC.GetLocaleCode()
+    if locale_l == "zht" or locale_l == "zh" then
+        modimport("scripts/lang/nana_teleport_cn.lua")
+    else
+        modimport("scripts/lang/nana_teleport_en.lua")
+    end
+
     modimport("scripts/fast_travel.lua")
 end
 
