@@ -5,7 +5,7 @@ description = [[
 ---- 本mod是众多mod贡献者的合集和修正,仅用于自用,不推荐订阅,
 
 author = "EL"
-version = "1.0.2.0"
+version = "1.0.6.0"
 
 name = "CAP-Lite"
 icon = "modicon.tex"
@@ -2112,6 +2112,6 @@ local showme_options = {
     AddConfigOption("Show_naughtiness", "淘气值显示", "显示玩家的淘气值\n如果开启了【综合状态显示】模组，淘气值将显示在它的小部件里，否则在人物头顶说出淘气值", { { description = "关闭", data = false }, { description = "开启", data = true, hover = "使用有问题就关掉吧" } }, true),
 }
 
-for _, option in ipairs(showme_options) do
-    configuration_options[#configuration_options + 1] = option
+for i = 1, #showme_options do
+    configuration_options[#configuration_options + 1] = showme_options[i]
 end
