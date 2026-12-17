@@ -142,17 +142,12 @@ local language_data = Import(MODROOT .. "modules/show_me/main/language.lua", env
 language_data.SetupLanguage(client_config.language)
 MY_DATA_BY_ID = language_data.HintKeys
 
--- 物品高亮
-local highlight_data = Import(MODROOT .. "modules/show_me/main/item_highlight.lua", env)
-highlight_data.SetConfigTable(client_config)
-
 local InstallHintHoverer = Import(MODROOT .. "modules/show_me/main/hint_system.lua", env)
 
 -- 游戏内实时修改配置
 local SetupChangeModSettings = Import(MODROOT .. "modules/show_me/main/change_modsettings.lua", env)
 local SendPlayerConfig = SetupChangeModSettings(client_config, server_config, {
     SetupLanguage = language_data.SetupLanguage,
-    RefreshChests = highlight_data.Refresh,
 })
 
 local renderers_data = Import(MODROOT .. "modules/show_me/main/renderers.lua", env)

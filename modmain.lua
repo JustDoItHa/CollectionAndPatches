@@ -392,13 +392,13 @@ if GetModConfigData("show_me_switch") then
     modimport("modules/show_me/main.lua")
 end
 
---容器内容高亮一
-if GetModConfigData("container_high_light_switch") then
-    modimport("scripts/container_high_light.lua")
+--物品查找高亮
+if GetModConfigData("item_highlight_switch") then
+    modimport("modules/item_highlight/main.lua")
 end
 
 --容器内容高亮二
-if GetModConfigData("container_high_light_switch_2") and (not GetModConfigData("container_high_light_switch")) then
+if GetModConfigData("container_high_light_switch_2") and (not GetModConfigData("item_highlight_switch")) then
     modimport("scripts/container_highlight_2.lua")
 end
 

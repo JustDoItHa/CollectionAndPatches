@@ -28,14 +28,47 @@
 local SERVER_SIDE = _G.TheNet:GetIsServer()
 local CLIENT_SIDE = _G.TheNet:GetIsClient() or (SERVER_SIDE and not _G.TheNet:IsDedicated())
 
-local api = {} -- 导出配置绑定与高亮刷新接口
-local config = {} -- 与实时配置共用客户端配置表，颜色与开关均由 modmain.lua 管理
-function api.SetConfigTable(client_config) -- client_config：modmain.lua 的内存客户端配置表
-    config = client_config
-end
 if _G.KnownModIndex:IsModEnabledAny("workshop-3363111676") then
-    return api
+    return
 end
+
+-- 读取客户端本地配置（主机与客户端取各自的本地设置，专用服务器取默认值）
+local function GetLocalConfig(name, default)
+    for _, option in ipairs(modinfo.configuration_options) do
+        if option.name == name then
+            local value = option.saved_client
+            if value == nil then
+                value = option.default
+            end
+            if value == nil then
+                value = default
+            end
+            return value
+        end
+    end
+    return default
+end
+
+local config = {
+    highlight_containers = GetLocalConfig("highlight_containers", true),
+    highlight_inventory = GetLocalConfig("highlight_inventory", true),
+    highlight_ground = GetLocalConfig("highlight_ground", true),
+    highlight_red = GetLocalConfig("highlight_red", 0.3),
+    highlight_green = GetLocalConfig("highlight_green", 1),
+    highlight_blue = GetLocalConfig("highlight_blue", 1),
+}
+
+local IsControllerMode = false -- 当前是否使用手柄输入
+AddComponentPostInit("playercontroller", function(self, inst)
+    if inst ~= _G.ThePlayer then
+        return
+    end
+    local old_ToggleController = self.ToggleController
+    self.ToggleController = function(controller, enabled)
+        IsControllerMode = enabled
+        old_ToggleController(controller, enabled)
+    end
+end)
 
 local MONITORED_CONTAINER_PREFABS = {
     -- 原版箱子、储物设施与携带容器
@@ -293,7 +326,7 @@ AddPrefabPostInit("gelblob_storage", function(storage) -- storage：恶液储存
 end)
 
 if not CLIENT_SIDE then -- 服务器止步于此
-    return api
+    return
 end
 
 -- 模组加载时登记制作站，容器和物品沿用已有入口
@@ -357,7 +390,6 @@ local RefreshAll = function()
     end
     RefreshTiles()
 end
-api.Refresh = RefreshAll
 
 AddClassPostConstruct("components/inventoryitem_replica", function(replica) -- replica：物品的客户端可读接口
     local inst = replica.inst -- replica 所属的物品实体
@@ -430,17 +462,19 @@ local function SetActiveItem(item)
     end
 end
 
-MOD_util:AddPlayerPostInit(function(world, player)
-    if player ~= _G.ThePlayer then return end
-    RefreshAll()
+AddPrefabPostInit("world", function(world)
+    world:ListenForEvent("playeractivated", function(_, player)
+        if player ~= _G.ThePlayer then return end
+        RefreshAll()
 
-    player:ListenForEvent("newactiveitem", function(_, data) SetActiveItem(data and data.item) end) -- data.item：新的手持物品
-    local function ClearSearch()
-        active_item = nil
-        SetSearchTarget()
-    end
-    player:ListenForEvent("playerdeactivated", ClearSearch)
-    player:ListenForEvent("onremove", ClearSearch)
+        player:ListenForEvent("newactiveitem", function(_, data) SetActiveItem(data and data.item) end) -- data.item：新的手持物品
+        local function ClearSearch()
+            active_item = nil
+            SetSearchTarget()
+        end
+        player:ListenForEvent("playerdeactivated", ClearSearch)
+        player:ListenForEvent("onremove", ClearSearch)
+    end)
 end)
 
 local IngredientUI = require("widgets/ingredientui") -- 原版配方材料控件类
@@ -689,5 +723,3 @@ AddClassPostConstruct("screens/playerhud", function(hud)
         end
     end
 end)
-
-return api

@@ -68,7 +68,7 @@ local function AddOptionHeader(header)
     }
 end
 
-local function AddConfigOption(name, label, hover, options, default)
+local function AddConfigOption(name, label, hover, options, default, client)
     local config = {
         name = name or "",
         label = label or "",
@@ -76,23 +76,11 @@ local function AddConfigOption(name, label, hover, options, default)
         options = options or { { description = "", data = 0 } },
         default = default == nil and 0 or default
     }
+    if client then -- client：各客户端使用本地配置，不随服务器同步
+        config.client = true
+    end
     return config
 end
-
-local color_options = {
-    { description = "Auto", data = -1, },
-    { description = "0%", data = 0, },
-    { description = "10%", data = 0.1, },
-    { description = "20%", data = 0.2, },
-    { description = "30%", data = 0.3, },
-    { description = "40%", data = 0.4, },
-    { description = "50%", data = 0.5, },
-    { description = "60%", data = 0.6, },
-    { description = "70%", data = 0.7, },
-    { description = "80%", data = 0.8, },
-    { description = "90%", data = 0.9, },
-    { description = "100%", data = 1, },
-}
 
 local tumbleweed_item_rates_options = {
     { description = "无", data = false, },
@@ -958,13 +946,36 @@ configuration_options[#configuration_options + 1] = AddConfigOption("reset_h", "
                                                                                                          { description = "2秒", data = 2 },
                                                                                                          { description = "3秒", data = 3 },
                                                                                                          { description = "5秒", data = 4 }, }, 0)
+---物品查找高亮(提取自 Show Me 模组)
+local item_highlight_color_options = {
+    { description = "0%", data = 0, },
+    { description = "10%", data = 0.1, },
+    { description = "20%", data = 0.2, },
+    { description = "30%", data = 0.3, },
+    { description = "40%", data = 0.4, },
+    { description = "50%", data = 0.5, },
+    { description = "60%", data = 0.6, },
+    { description = "70%", data = 0.7, },
+    { description = "80%", data = 0.8, },
+    { description = "90%", data = 0.9, },
+    { description = "100%", data = 1, },
+}
 
----容器拥有物品高亮显示
-configuration_options[#configuration_options + 1] = AddOptionHeader("容器拥有物品高亮显示")
-configuration_options[#configuration_options + 1] = AddOption("container_high_light_switch", "总开关", "容器拥有物品高亮显示总开关", false)
-configuration_options[#configuration_options + 1] = AddConfigOption("chestR", "参数-红(Red)", "This is red component of highlighted chests color.\n默认绿色，如果红绿蓝都设置为0%或100%，箱子就没有颜色", color_options, -1)
-configuration_options[#configuration_options + 1] = AddConfigOption("chestG", "参数-绿(Green)", "This is green component of highlighted chests color.\n默认绿色，如果红绿蓝都设置为0%或100%，箱子就没有颜色", color_options, -1)
-configuration_options[#configuration_options + 1] = AddConfigOption("chestB", "参数-蓝(Blue)", "This is blue component of highlighted chests color.\n默认绿色，如果红绿蓝都设置为0%或100%，箱子就没有颜色", color_options, -1)
+local item_highlight_toggle_options = {
+    { description = "关闭", data = false },
+    { description = "开启", data = true },
+}
+
+configuration_options[#configuration_options + 1] = AddOptionHeader("物品查找高亮")
+configuration_options[#configuration_options + 1] = AddOption("item_highlight_switch", "总开关", "是否开启物品查找高亮功能", false)
+-- 第6参数 client = true：各客户端本地生效，无需服务器同步
+configuration_options[#configuration_options + 1] = AddConfigOption("highlight_containers", "高亮容器", "高亮存有查找物品的容器，以及恶液储存箱中展示的料理", item_highlight_toggle_options, true, true)
+configuration_options[#configuration_options + 1] = AddConfigOption("highlight_inventory", "高亮物品栏物品", "高亮物品栏、装备栏、背包和已打开容器中的同类物品图标", item_highlight_toggle_options, true, true)
+configuration_options[#configuration_options + 1] = AddConfigOption("highlight_ground", "高亮地面物品", "高亮地面上与手持物品或配方材料同类的物品", item_highlight_toggle_options, true, true)
+configuration_options[#configuration_options + 1] = AddConfigOption("highlight_red", "红色值", "拿起物品或查看配方材料时，高亮同类物品；红绿蓝全为0%或100%时无彩色效果", item_highlight_color_options, 0.3, true)
+configuration_options[#configuration_options + 1] = AddConfigOption("highlight_green", "绿色值", "拿起物品或查看配方材料时，高亮同类物品；红绿蓝全为0%或100%时无彩色效果", item_highlight_color_options, 1, true)
+configuration_options[#configuration_options + 1] = AddConfigOption("highlight_blue", "蓝色值", "拿起物品或查看配方材料时，高亮同类物品；红绿蓝全为0%或100%时无彩色效果", item_highlight_color_options, 1, true)
+
 ---容器拥有物品高亮显示
 configuration_options[#configuration_options + 1] = AddOptionHeader("容器拥有物品高亮显示")
 configuration_options[#configuration_options + 1] = AddOption("container_high_light_switch_2", "总开关", "容器拥有物品高亮显示2总开关", false)
@@ -1544,23 +1555,7 @@ configuration_options[#configuration_options + 1] = AddOption("faster_trading_fo
 configuration_options[#configuration_options + 1] = AddOption("limit_ripening_plant_switch", "限制催熟频率", "放置催熟过快导致的刷卡服务器", false)
 configuration_options[#configuration_options + 1] = AddConfigOption("ripening_plant_frequency", "催熟频率", "设置催熟的频率\n每阶段都限制", { { description = "不限制", data = 0 }, { description = "10秒", data = 10 }, { description = "20秒", data = 20 }, { description = "30秒", data = 30 }, { description = "1分钟", data = 60 }, { description = "2分钟", data = 120 }, { description = "4分钟", data = 240 }, { description = "1天", data = 480 }, { description = "2天", data = 960 }, { description = "不允许催熟", data = 999999 } }, 60)
 configuration_options[#configuration_options + 1] = AddOption("more_crafting_details_switch", "制作栏显示更多信息", "制作前就能显示部分信息", false)
-configuration_options[#configuration_options + 1] = AddConfigOption("CREATURE_DIE_TIME", "亮茄死亡时间", "亮茄死亡时间\n time of Deadly Brightshade death", { { description = "关闭", data = false, hover = "原版设定" },
-                                                                                                                                                              { description = "马上死", data = 0, hover = "immediately" },
-                                                                                                                                                              { description = "10秒", data = 10, hover = "10sec" },
-                                                                                                                                                              { description = "1分钟", data = 60, hover = "1min" },
-                                                                                                                                                              { description = "2分钟", data = 60 * 2, hover = "2min" },
-                                                                                                                                                              { description = "3分钟", data = 60 * 3, hover = "3min" },
-                                                                                                                                                              { description = "5分钟", data = 60 * 5, hover = "5min" },
-                                                                                                                                                              { description = "一天（8分钟）", data = 60 * 8, hover = "1d(8min)" },
-                                                                                                                                                              { description = "两天（16分钟）", data = 60 * 16, hover = "2d(16min)" },
-                                                                                                                                                              { description = "三天（24分钟）", data = 60 * 24, hover = "3d(24min)" },
-                                                                                                                                                              { description = "四天（32分钟）", data = 60 * 32, hover = "4d(32min)" },
-                                                                                                                                                              { description = "五天（40分钟）", data = 60 * 40, hover = "5d(40min)" },
-                                                                                                                                                              { description = "六天（48分钟）", data = 60 * 48, hover = "6d(48min)" },
-                                                                                                                                                              { description = "七天（56分钟）", data = 60 * 56, hover = "7d(56min)" },
-                                                                                                                                                              { description = "八天（64分钟）", data = 60 * 64, hover = "8d(64min)" },
-                                                                                                                                                              { description = "九天（72分钟）", data = 60 * 72, hover = "9d(72min)" },
-                                                                                                                                                              { description = "十天（80分钟）", data = 60 * 80, hover = "10d(80min)" }, }, false)
+configuration_options[#configuration_options + 1] = AddConfigOption("CREATURE_DIE_TIME", "亮茄死亡时间", "亮茄死亡时间\n time of Deadly Brightshade death", { { description = "关闭", data = false, hover = "原版设定" }, { description = "马上死", data = 0, hover = "immediately" }, { description = "10秒", data = 10, hover = "10sec" }, { description = "1分钟", data = 60, hover = "1min" }, { description = "2分钟", data = 60 * 2, hover = "2min" }, { description = "3分钟", data = 60 * 3, hover = "3min" }, { description = "5分钟", data = 60 * 5, hover = "5min" }, { description = "一天（8分钟）", data = 60 * 8, hover = "1d(8min)" }, { description = "两天（16分钟）", data = 60 * 16, hover = "2d(16min)" }, { description = "三天（24分钟）", data = 60 * 24, hover = "3d(24min)" }, { description = "四天（32分钟）", data = 60 * 32, hover = "4d(32min)" }, { description = "五天（40分钟）", data = 60 * 40, hover = "5d(40min)" }, { description = "六天（48分钟）", data = 60 * 48, hover = "6d(48min)" }, { description = "七天（56分钟）", data = 60 * 56, hover = "7d(56min)" }, { description = "八天（64分钟）", data = 60 * 64, hover = "8d(64min)" }, { description = "九天（72分钟）", data = 60 * 72, hover = "9d(72min)" }, { description = "十天（80分钟）", data = 60 * 80, hover = "10d(80min)" }, }, false)
 configuration_options[#configuration_options + 1] = AddOption("beefalo_storage_switch", "牛牛可收入牛铃", "把牛收入牛铃，可召唤出来", false)
 
 local beefalo_status_bar_colors = { { name = "ORANGE", description = "Orange(橘色)" }, { name = "ORANGE_ALT", description = "Orange Alt(橘色高亮)" }, { name = "BLUE", description = "Blue(蓝色)" }, { name = "BLUE_ALT", description = "Blue Alt(蓝色高亮)" }, { name = "PURPLE", description = "Purple(紫色)" }, { name = "PURPLE_ALT", description = "Purple Alt(紫色高亮)" }, { name = "RED", description = "Red(红色)" }, { name = "RED_ALT", description = "Red Alt(红色高亮)" }, { name = "GREEN", description = "Green(绿色)" }, { name = "GREEN_ALT", description = "Green Alt(绿色高亮)" }, { name = "WHITE", description = "White(白色)" }, { name = "YELLOW", description = "Yellow(白色高亮)" } }
@@ -1730,113 +1725,63 @@ configuration_options[#configuration_options + 1] = AddOption("player_authority_
 ---河蟹防熊，与上面防熊不可同时开
 configuration_options[#configuration_options + 1] = AddOptionHeader("河蟹防熊锁")
 configuration_options[#configuration_options + 1] = AddOption("authority_hexie_switch", "总开关", "河蟹防熊锁", false)
-configuration_options[#configuration_options + 1] = AddConfigOption("test_mode", "测试模式", "",
-        {
-            { description = "是", data = true, hover = "开启测试模式" },
-            { description = "否", data = false, hover = "关闭测试模式" } }, false)
-configuration_options[#configuration_options + 1] = AddConfigOption("permission_mode", "权限保护模式", "",
-        { { description = "是", data = true, hover = "开启防熊相关权限验证功能" },
-          { description = "否", data = false, hover = "关闭防熊相关权限验证功能\n(关闭后所有有权限的物品失去保护)" } }, true)
-configuration_options[#configuration_options + 1] = AddConfigOption("authority_hexie_language", "选择语言风格", "",
-        { { description = "正常版", data = "normal", hover = "正常" },
-          { description = "红猪欢乐版", data = "redpig_fun", hover = "欢乐" } }, "normal")
+configuration_options[#configuration_options + 1] = AddConfigOption("test_mode", "测试模式", "", { { description = "是", data = true, hover = "开启测试模式" }, { description = "否", data = false, hover = "关闭测试模式" } }, false)
+configuration_options[#configuration_options + 1] = AddConfigOption("permission_mode", "权限保护模式", "", { { description = "是", data = true, hover = "开启防熊相关权限验证功能" }, { description = "否", data = false, hover = "关闭防熊相关权限验证功能\n(关闭后所有有权限的物品失去保护)" } }, true)
+configuration_options[#configuration_options + 1] = AddConfigOption("authority_hexie_language", "选择语言风格", "", { { description = "正常版", data = "normal", hover = "正常" }, { description = "红猪欢乐版", data = "redpig_fun", hover = "欢乐" } }, "normal")
 --configuration_options[#configuration_options + 1] = AddConfigOption("give_start_item", "是否给玩家初始物品", "", { {description = "是", data = true, hover = "给予玩家一些有利于当前环境生存的初始物品"}, {description = "否", data = false, hover = "否"} }, false)
-configuration_options[#configuration_options + 1] = AddConfigOption("door_lock", "木门增强", "",
-        { { description = "有权限控制", data = "111", hover = "木门有权限的玩家才能砸和打开，免疫怪物伤害" },
-          { description = "有权限控制2", data = "101", hover = "木门有权限的玩家才能砸和打开，怪物可摧毁" },
-          { description = "部分权限控制", data = "110", hover = "木门有权限的玩家才能砸，任何玩家都能打开，免疫怪物伤害" },
-          { description = "部分权限控制2", data = "100", hover = "木门有权限的玩家才能砸，任何玩家都能打开，怪物可摧毁" },
-          { description = "无权限控制", data = "010", hover = "木门任何玩家都能砸和打开，免疫怪物伤害" },
-          { description = "关闭", data = "000", hover = "关闭" } }, "000")
-configuration_options[#configuration_options + 1] = AddConfigOption("fence_lock", "木栅栏增强", "",
-        { { description = "有权限控制", data = "111", hover = "木栅栏有权限的玩家才能砸，免疫怪物伤害" },
-          { description = "有权限控制2", data = "101", hover = "木栅栏有权限的玩家才能砸，怪物可摧毁" },
-          { description = "关闭", data = "000", hover = "关闭" } }, "000")
-configuration_options[#configuration_options + 1] = AddConfigOption("wall_hay_lock", "草墙增强", "",
-        { { description = "有权限控制", data = "111", hover = "草墙有权限的玩家才能砸，免疫怪物伤害" },
-          { description = "有权限控制2", data = "101", hover = "草墙有权限的玩家才能砸，怪物可摧毁" },
-          { description = "关闭", data = "000", hover = "关闭" } }, "000")
-configuration_options[#configuration_options + 1] = AddConfigOption("wall_wood_lock", "木墙增强", "",
-        { { description = "有权限控制", data = "111", hover = "木墙有权限的玩家才能砸，免疫怪物伤害" },
-          { description = "有权限控制2", data = "101", hover = "木墙有权限的玩家才能砸，怪物可摧毁" },
-          { description = "关闭", data = "000", hover = "关闭" } }, "000")
-configuration_options[#configuration_options + 1] = AddConfigOption("wall_stone_lock", "石墙增强", "",
-        { { description = "有权限控制", data = "111", hover = "石墙有权限的玩家才能砸，免疫怪物伤害" },
-          { description = "有权限控制2", data = "101", hover = "石墙有权限的玩家才能砸，怪物可摧毁" },
-          { description = "关闭", data = "000", hover = "关闭" } }, "000")
-configuration_options[#configuration_options + 1] = AddConfigOption("wall_ruins_lock", "铥矿墙增强", "",
-        { { description = "有权限控制", data = "111", hover = "铥矿墙有权限的玩家才能砸，免疫怪物伤害" },
-          { description = "有权限控制2", data = "101", hover = "铥矿墙有权限的玩家才能砸，怪物可摧毁" },
-          { description = "关闭", data = "000", hover = "关闭" } }, "000")
-configuration_options[#configuration_options + 1] = AddConfigOption("wall_moonrock_lock", "月石墙增强", "",
-        { { description = "有权限控制", data = "111", hover = "月石墙有权限的玩家才能砸，免疫怪物伤害" },
-          { description = "有权限控制2", data = "101", hover = "月石墙有权限的玩家才能砸，怪物可摧毁" },
-          { description = "关闭", data = "000", hover = "关闭" } }, "000")
-configuration_options[#configuration_options + 1] = AddConfigOption("cant_destroyby_monster", "防止怪物摧毁建筑", "",
-        { { description = "开启", data = true, hover = "开启，门和墙体为单独设置" },
-          { description = "关闭", data = false, hover = "为了更全面的游戏体验，建议关闭，门和墙体为单独设置" } }, false)
-configuration_options[#configuration_options + 1] = AddConfigOption("firesuppressor_dig", "防止农作物被挖范围", "",
-        { { description = "50码", data = 50 },
-          { description = "40码", data = 40 },
-          { description = "30码", data = 30, hover = "农作物与自己建筑之间的距离" },
-          { description = "25码", data = 25 },
-          { description = "20码", data = 20 },
-          { description = "15码", data = 15 },
-          { description = "10码", data = 10 },
-          { description = "5码", data = 5 },
-          { description = "关闭", data = -1 } }, 30)
-configuration_options[#configuration_options + 1] = AddConfigOption("near_no_permission", "重要地点附近建造的东西无权限", "",
-        { { description = "开启", data = true, hover = "猪王、出生门等地点附近建造的东西没有权限" },
-          { description = "关闭", data = false } }, true)
-configuration_options[#configuration_options + 1] = AddConfigOption("is_allow_build_near", "防止别人造违规建筑", "",
-        { { description = "开启", data = false, hover = "不允许未授权的玩家在自己家附近造建筑" },
-          { description = "关闭", data = true } }, true)
-configuration_options[#configuration_options + 1] = AddConfigOption("admin_option", "管理员受权限控制", "",
-        { { description = "受", data = false, hover = "服务器管理员受权限控制" },
-          { description = "不受", data = true, hover = "服务器管理员不受权限控制" } }, true)
-configuration_options[#configuration_options + 1] = AddConfigOption("remove_owner_time", "玩家离线自动解锁的时间", "",
-        { { description = "40分钟", data = 2400 },
-          { description = "1小时", data = 3600 },
-          { description = "3小时", data = 10800 },
-          { description = "9小时", data = 32400 },
-          { description = "24小时", data = 86400 },
-          { description = "3天", data = 259200 },
-          { description = "7天", data = 604800 },
-          { description = "14天", data = 1209600 },
-          { description = "永远不解锁", data = "never", hover = "玩家离开游戏后，其所有物的自动解锁时间" } }, "never")
-configuration_options[#configuration_options + 1] = AddConfigOption("spread_fire", "火焰蔓延半径", "",
-        { { description = "不蔓延", data = 0 },
-          { description = "一半半径", data = 1, hover = "游戏中火焰的蔓延范围，防止大火烧山" },
-          { description = "正常半径", data = 2 } }, 1)
-configuration_options[#configuration_options + 1] = AddConfigOption("beefalo_power", "牛增强", "",
-        { { description = "开启", data = true, hover = "防止服从度大于0的牛抖落鞍或主人，并且当牛有主人时防御增强" },
-          { description = "关闭", data = false } }, false)
+configuration_options[#configuration_options + 1] = AddConfigOption("door_lock", "木门增强", "", {
+    { description = "有权限控制", data = "111", hover = "木门有权限的玩家才能砸和打开，免疫怪物伤害" },
+    { description = "有权限控制2", data = "101", hover = "木门有权限的玩家才能砸和打开，怪物可摧毁" },
+    { description = "部分权限控制", data = "110", hover = "木门有权限的玩家才能砸，任何玩家都能打开，免疫怪物伤害" },
+    { description = "部分权限控制2", data = "100", hover = "木门有权限的玩家才能砸，任何玩家都能打开，怪物可摧毁" },
+    { description = "无权限控制", data = "010", hover = "木门任何玩家都能砸和打开，免疫怪物伤害" },
+    { description = "关闭", data = "000", hover = "关闭" },
+}, "000")
+
+-- 栅栏/墙体增强共用三档选项：name 为建筑名，用于生成 hover 前缀
+local function HexieLockOptions(name)
+    return {
+        { description = "有权限控制", data = "111", hover = name .. "有权限的玩家才能砸，免疫怪物伤害" },
+        { description = "有权限控制2", data = "101", hover = name .. "有权限的玩家才能砸，怪物可摧毁" },
+        { description = "关闭", data = "000", hover = "关闭" },
+    }
+end
+configuration_options[#configuration_options + 1] = AddConfigOption("fence_lock", "木栅栏增强", "", HexieLockOptions("木栅栏"), "000")
+configuration_options[#configuration_options + 1] = AddConfigOption("wall_hay_lock", "草墙增强", "", HexieLockOptions("草墙"), "000")
+configuration_options[#configuration_options + 1] = AddConfigOption("wall_wood_lock", "木墙增强", "", HexieLockOptions("木墙"), "000")
+configuration_options[#configuration_options + 1] = AddConfigOption("wall_stone_lock", "石墙增强", "", HexieLockOptions("石墙"), "000")
+configuration_options[#configuration_options + 1] = AddConfigOption("wall_ruins_lock", "铥矿墙增强", "", HexieLockOptions("铥矿墙"), "000")
+configuration_options[#configuration_options + 1] = AddConfigOption("wall_moonrock_lock", "月石墙增强", "", HexieLockOptions("月石墙"), "000")
+configuration_options[#configuration_options + 1] = AddConfigOption("cant_destroyby_monster", "防止怪物摧毁建筑", "", { { description = "开启", data = true, hover = "开启，门和墙体为单独设置" }, { description = "关闭", data = false, hover = "为了更全面的游戏体验，建议关闭，门和墙体为单独设置" } }, false)
+configuration_options[#configuration_options + 1] = AddConfigOption("firesuppressor_dig", "防止农作物被挖范围", "", {
+    { description = "50码", data = 50 }, { description = "40码", data = 40 }, { description = "30码", data = 30, hover = "农作物与自己建筑之间的距离" },
+    { description = "25码", data = 25 }, { description = "20码", data = 20 }, { description = "15码", data = 15 },
+    { description = "10码", data = 10 }, { description = "5码", data = 5 }, { description = "关闭", data = -1 },
+}, 30)
+configuration_options[#configuration_options + 1] = AddConfigOption("near_no_permission", "重要地点附近建造的东西无权限", "", { { description = "开启", data = true, hover = "猪王、出生门等地点附近建造的东西没有权限" }, { description = "关闭", data = false } }, true)
+configuration_options[#configuration_options + 1] = AddConfigOption("is_allow_build_near", "防止别人造违规建筑", "", { { description = "开启", data = false, hover = "不允许未授权的玩家在自己家附近造建筑" }, { description = "关闭", data = true } }, true)
+configuration_options[#configuration_options + 1] = AddConfigOption("admin_option", "管理员受权限控制", "", { { description = "受", data = false, hover = "服务器管理员受权限控制" }, { description = "不受", data = true, hover = "服务器管理员不受权限控制" } }, true)
+configuration_options[#configuration_options + 1] = AddConfigOption("remove_owner_time", "玩家离线自动解锁的时间", "", {
+    { description = "40分钟", data = 2400 }, { description = "1小时", data = 3600 }, { description = "3小时", data = 10800 },
+    { description = "9小时", data = 32400 }, { description = "24小时", data = 86400 }, { description = "3天", data = 259200 },
+    { description = "7天", data = 604800 }, { description = "14天", data = 1209600 }, { description = "永远不解锁", data = "never", hover = "玩家离开游戏后，其所有物的自动解锁时间" },
+}, "never")
+configuration_options[#configuration_options + 1] = AddConfigOption("spread_fire", "火焰蔓延半径", "", { { description = "不蔓延", data = 0 }, { description = "一半半径", data = 1, hover = "游戏中火焰的蔓延范围，防止大火烧山" }, { description = "正常半径", data = 2 } }, 1)
+configuration_options[#configuration_options + 1] = AddConfigOption("beefalo_power", "牛增强", "", { { description = "开启", data = true, hover = "防止服从度大于0的牛抖落鞍或主人，并且当牛有主人时防御增强" }, { description = "关闭", data = false } }, false)
 --移入公共指令池
 --configuration_options[#configuration_options + 1] = AddConfigOption("auto_stack", "掉落自动堆叠", "", { {description = "开启", data = true, hover = "猪王/喂鸟/挖矿/砍树等掉落物品自动堆叠"}, {description = "关闭", data = false} }, true)
-configuration_options[#configuration_options + 1] = AddConfigOption("minotaur_regenerate", "远古犀牛刷新时间", "",
-        { { description = "10天", data = 10, hover = "远古犀牛死亡10天后刷新" },
-          { description = "20天", data = 20, hover = "远古犀牛死亡20天后刷新" },
-          { description = "30天", data = 30, hover = "远古犀牛死亡30天后刷新" },
-          { description = "40天", data = 40, hover = "远古犀牛死亡40天后刷新" },
-          { description = "50天", data = 50, hover = "远古犀牛死亡50天后刷新" },
-          { description = "60天", data = 60, hover = "远古犀牛死亡60天后刷新" },
-          { description = "70天", data = 70, hover = "远古犀牛死亡70天后刷新" },
-          { description = "80天", data = 80, hover = "远古犀牛死亡80天后刷新" },
-          { description = "90天", data = 90, hover = "远古犀牛死亡90天后刷新" },
-          { description = "100天", data = 100, hover = "远古犀牛死亡100天后刷新" },
-          { description = "关闭", data = -1 } }, 30)
-configuration_options[#configuration_options + 1] = AddConfigOption("minotaur_destroy", "远古犀牛可拆毁建筑", "",
-        { { description = "开启", data = true, hover = "在开启防止怪物摧毁建筑时允许犀牛拆毁建筑,建筑不包括墙类" },
-          { description = "关闭", data = false } }, false)
-configuration_options[#configuration_options + 1] = AddConfigOption("ancient_altar_no_destroy", "远古祭坛防止拆毁", "",
-        { { description = "开启", data = true, hover = "防止远古祭坛被玩家破坏" },
-          { description = "关闭", data = false } }, false)
-configuration_options[#configuration_options + 1] = AddConfigOption("house_plain_nodestroy", "野外猪人兔人鱼人房防拆毁", "",
-        { { description = "开启", data = true, hover = "防止野外猪人兔人房被玩家破坏" },
-          { description = "关闭", data = false } }, false)
-configuration_options[#configuration_options + 1] = AddConfigOption("zhizhu_cuihui", "地下蜘蛛巢穴防拆毁", "",
-        { { description = "开启", data = true, hover = "防止蜘蛛巢被玩家破坏" },
-          { description = "关闭", data = false } }, false)
+configuration_options[#configuration_options + 1] = AddConfigOption("minotaur_regenerate", "远古犀牛刷新时间", "", {
+    { description = "10天", data = 10, hover = "远古犀牛死亡10天后刷新" }, { description = "20天", data = 20, hover = "远古犀牛死亡20天后刷新" },
+    { description = "30天", data = 30, hover = "远古犀牛死亡30天后刷新" }, { description = "40天", data = 40, hover = "远古犀牛死亡40天后刷新" },
+    { description = "50天", data = 50, hover = "远古犀牛死亡50天后刷新" }, { description = "60天", data = 60, hover = "远古犀牛死亡60天后刷新" },
+    { description = "70天", data = 70, hover = "远古犀牛死亡70天后刷新" }, { description = "80天", data = 80, hover = "远古犀牛死亡80天后刷新" },
+    { description = "90天", data = 90, hover = "远古犀牛死亡90天后刷新" }, { description = "100天", data = 100, hover = "远古犀牛死亡100天后刷新" },
+    { description = "关闭", data = -1 },
+}, 30)
+configuration_options[#configuration_options + 1] = AddConfigOption("minotaur_destroy", "远古犀牛可拆毁建筑", "", { { description = "开启", data = true, hover = "在开启防止怪物摧毁建筑时允许犀牛拆毁建筑,建筑不包括墙类" }, { description = "关闭", data = false } }, false)
+configuration_options[#configuration_options + 1] = AddConfigOption("ancient_altar_no_destroy", "远古祭坛防止拆毁", "", { { description = "开启", data = true, hover = "防止远古祭坛被玩家破坏" }, { description = "关闭", data = false } }, false)
+configuration_options[#configuration_options + 1] = AddConfigOption("house_plain_nodestroy", "野外猪人兔人鱼人房防拆毁", "", { { description = "开启", data = true, hover = "防止野外猪人兔人房被玩家破坏" }, { description = "关闭", data = false } }, false)
+configuration_options[#configuration_options + 1] = AddConfigOption("zhizhu_cuihui", "地下蜘蛛巢穴防拆毁", "", { { description = "开启", data = true, hover = "防止蜘蛛巢被玩家破坏" }, { description = "关闭", data = false } }, false)
 --[[
 configuration_options[#configuration_options + 1] = AddConfigOption("clean_level", "清理级别", "",
         { {description = "非常高", data = 1, hover = "贫瘠"},
@@ -2132,330 +2077,39 @@ end
 
 local showme_forbid_hover = "客户端选中时隐藏个人提示，服务器选中时停止向所有玩家发送该信息"
 
-local showme_color_options = {
-    { description = "0%", data = 0, },
-    { description = "10%", data = 0.1, },
-    { description = "20%", data = 0.2, },
-    { description = "30%", data = 0.3, },
-    { description = "40%", data = 0.4, },
-    { description = "50%", data = 0.5, },
-    { description = "60%", data = 0.6, },
-    { description = "70%", data = 0.7, },
-    { description = "80%", data = 0.8, },
-    { description = "90%", data = 0.9, },
-    { description = "100%", data = 1, },
-}
-
 configuration_options[#configuration_options + 1] = AddOptionHeader("Show Me 信息显示")
 configuration_options[#configuration_options + 1] = AddOption("show_me_switch", "总开关", "是否开启Show Me信息显示", false)
+
+-- Show Me 实时配置项：AddConfigOption 生成后附加 live_config = true
+local function ShowMeConfigOption(name, label, hover, options, default, client)
+    local option = AddConfigOption(name, label, hover, options, default, client)
+    option.live_config = true
+    return option
+end
 
 -- live_config = true：支持游戏内实时修改（/showme 面板只显示带此标记的配置项）
 local showme_options = {
     ShowMeSkipSpace("信息控制"),
-    {
-        name = "language",
-        label = "语言 Language",
-        options =
-        {
-            { description = "自动", data = "auto", hover = "检测语言包" },
-            { description = "简体中文", data = "chs", hover = "简体中文" },
-            { description = "繁体中文", data = "cht", hover = "繁体中文" },
-            { description = "English", data = "en", hover = "English" },
-        },
-        default = "auto",
-        live_config = true,
-        client = true,
-    },
-    {
-        name = "show_food_stats_style",
-        label = "食物属性样式",
-        options =
-        {
-            { description = "详细", data = 1, hover = "饥饿: +12.5 / 精神: -10 / 生命: +3" },
-            { description = "简洁", data = 2, hover = "+12.5 / -10 / +3" },
-        },
-        default = 1,
-        live_config = true,
-        client = true,
-    },
-    {
-        name = "show_food_stats_order",
-        label = "食物属性顺序",
-        options =
-        {
-            { description = "标准", data = 1, hover = "饥饿 / 精神 / 生命" },
-            { description = "生命优先", data = 2, hover = "生命 / 饥饿 / 精神" },
-        },
-        default = 1,
-        live_config = true,
-        client = true,
-    },
-    {
-        name = "show_perish_estimate",
-        label = "预计腐烂",
-        hover = "显示物品的腐烂预测，不影响宠物饥饿倒计时和生物寿命",
-        options =
-        {
-            { description = "关闭", data = 0, hover = "否" },
-            { description = "开启", data = 1, hover = "是" },
-            { description = "禁止", data = 2, hover = showme_forbid_hover },
-        },
-        default = 1,
-        live_config = true,
-    },
-    {
-        name = "perish_style",
-        label = "食物腐烂样式",
-        hover = "不新鲜于: 0.1 天( 0.3 天)",
-        options =
-        {
-            { description = "总天数", data = 0, hover = "预计腐烂: 0.3 天" },
-            { description = "阶段", data = 1, hover = "不新鲜于：0.1 天" },
-            { description = "两者", data = 2, hover = "不新鲜于: 0.1 天( 0.3 天)" },
-        },
-        default = 2,
-        live_config = true,
-        client = true,
-    },
-    {
-        name = "show_food_ingredient_units",
-        label = "显示食物单位",
-        hover = "显示食物单位，比如肉类、蔬菜类、水果类！",
-        options =
-        {
-            { description = "关闭", data = 0, hover = "否" },
-            { description = "开启", data = 1, hover = "是" },
-            { description = "禁止", data = 2, hover = showme_forbid_hover },
-        },
-        default = 1,
-        live_config = true,
-    },
-    {
-        name = "show_tool_remaining_uses",
-        label = "显示工具剩余次数",
-        hover = "",
-        options =
-        {
-            { description = "关闭", data = 0, hover = "否" },
-            { description = "开启", data = 1, hover = "是" },
-            { description = "禁止", data = 2, hover = showme_forbid_hover },
-        },
-        default = 1,
-        live_config = true,
-    },
-    {
-        name = "show_fertilizer_values",
-        label = "显示肥料值",
-        hover = "",
-        options =
-        {
-            { description = "关闭/禁止", data = false, hover = showme_forbid_hover },
-            { description = "详细", data = 1, hover = "催长剂: 8 / 堆肥: 8 / 粪肥: 32" },
-            { description = "简洁", data = 2, hover = "肥料: 8 / 8 / 32" },
-        },
-        default = 1,
-        live_config = true,
-    },
-    {
-        name = "display_hp",
-        label = "显示血量",
-        options =
-        {
-            { description = "自动", data = -1, hover = "取决于安装的模组" },
-            { description = "关闭", data = 0, hover = "鼠标指针查看生物将不显示血量" },
-            { description = "开启", data = 1, hover = "显示鼠标指针下的生物血量" },
-            { description = "禁止", data = 2, hover = showme_forbid_hover },
-        },
-        default = 1,
-        live_config = true,
-    },
-    {
-        name = "show_equipment_fuel_time",
-        label = "穿戴装备耐久时间",
-        hover = "",
-        options =
-        {
-            { description = "关闭/禁止", data = false, hover = showme_forbid_hover },
-            { description = "时间", data = 1, hover = "耐久: 1:19" },
-            { description = "天数", data = 2, hover = "耐久: 6.8 天" },
-            { description = "两者", data = 3, hover = "耐久: 3:59 ( 0.5 天 )" },
-        },
-        default = 3,
-        live_config = true,
-    },
-    {
-        name = "show_fuel",
-        label = "物品燃料值",
-        hover = "显示物品的燃料值和火堆的燃烧效率",
-        options =
-        {
-            { description = "关闭/禁止", data = false, hover = showme_forbid_hover },
-            { description = "开启", data = true, hover = "燃料值: 0:30" },
-        },
-        default = true,
-        live_config = true,
-    },
-    {
-        name = "show_planar_resist",
-        label = "显示位面抵抗",
-        hover = "显示武器对位面抵抗目标的伤害，以及生物是否拥有位面抵抗",
-        options =
-        {
-            { description = "关闭/禁止", data = false, hover = showme_forbid_hover },
-            { description = "开启", data = true, hover = "攻击力: 68 ( 位抗: 41.3 )" },
-        },
-        default = true,
-        live_config = true,
-    },
-    {
-        name = "show_crop_stress",
-        label = "农作物状态显示",
-        hover = "例如缺肥料、水分、家族、有杂草等，成长计时不受影响。\n只有服务器选择「禁止」才会对所有玩家隐藏作物状态",
-        options = {
-            { description = "开启", data = 2 },
-            { description = "需园艺装备或沃姆伍德", data = 1, hover = "需装备耕作先驱帽/园艺帽或选择沃姆伍德才能查看。服务器选此档时玩家仍可「开启」直接查看" },
-            { description = "关闭", data = 0 },
-            { description = "禁止", data = 3, hover = showme_forbid_hover },
-        },
-        default = 2,
-        live_config = true,
-    },
-    {
-        name = "show_bundle_contents",
-        label = "显示捆绑包内容",
-        options =
-        {
-            { description = "开启", data = 1 },
-            { description = "关闭/禁止", data = 0, hover = showme_forbid_hover },
-        },
-        default = 1,
-        live_config = true,
-    },
-    {
-        name = "show_itemmimic",
-        label = "显示拟态信息",
-        hover = "显示拟态物品的显形倒计时及暂停状态",
-        options =
-        {
-            { description = "关闭/禁止", data = false, hover = showme_forbid_hover },
-            { description = "开启", data = true, hover = "拟态显形: 0:30" },
-        },
-        default = true,
-        live_config = true,
-    },
-    {
-        name = "show_klaus_sack_loot",
-        label = "显示赃物袋重要战利品",
-        hover = "显示赃物袋中已生成的重要战利品。默认关闭；服务器设为禁止时，所有客户端均无法查看",
-        options =
-        {
-            { description = "关闭", data = 0 },
-            { description = "开启", data = 1 },
-            { description = "禁止", data = 2, hover = showme_forbid_hover },
-        },
-        default = 0,
-        live_config = true,
-    },
-    {
-        name = "show_weight",
-        label = "显示鱼、巨大作物的重量",
-        hover = "显示鱼和巨大作物的重量及其在重量范围中的百分比。默认关闭；服务器设为禁止时，所有客户端均无法查看",
-        options =
-        {
-            { description = "关闭", data = 0 },
-            { description = "开启", data = 1 },
-            { description = "禁止", data = 2, hover = showme_forbid_hover },
-        },
-        default = 0,
-        live_config = true,
-    },
-    ShowMeSkipSpace("物品查找", true),
-    {
-        name = "highlight_containers",
-        label = "高亮容器",
-        hover = "高亮存有查找物品的容器，以及恶液储存箱中展示的料理",
-        options = {
-            { description = "关闭", data = false },
-            { description = "开启", data = true },
-        },
-        default = true,
-        live_config = true,
-        client = true,
-    },
-    {
-        name = "highlight_inventory",
-        label = "高亮物品栏物品",
-        hover = "高亮物品栏、装备栏、背包和已打开容器中的同类物品图标",
-        options = {
-            { description = "关闭", data = false },
-            { description = "开启", data = true },
-        },
-        default = true,
-        live_config = true,
-        client = true,
-    },
-    {
-        name = "highlight_ground",
-        label = "高亮地面物品",
-        hover = "高亮地面上与手持物品或配方材料同类的物品",
-        options = {
-            { description = "关闭", data = false },
-            { description = "开启", data = true },
-        },
-        default = true,
-        live_config = true,
-        client = true,
-    },
-    ShowMeSkipSpace("物品查找高亮颜色", true),
-    {
-        name = "highlight_red",
-        label = "红色值",
-        hover = "拿起物品或查看配方材料时，高亮同类物品；红绿蓝全为0%或100%时无彩色效果",
-        options = showme_color_options,
-        default = 0.3,
-        live_config = true,
-        client = true,
-    },
-    {
-        name = "highlight_green",
-        label = "绿色值",
-        hover = "拿起物品或查看配方材料时，高亮同类物品；红绿蓝全为0%或100%时无彩色效果",
-        options = showme_color_options,
-        default = 1,
-        live_config = true,
-        client = true,
-    },
-    {
-        name = "highlight_blue",
-        label = "蓝色值",
-        hover = "拿起物品或查看配方材料时，高亮同类物品；红绿蓝全为0%或100%时无彩色效果",
-        options = showme_color_options,
-        default = 1,
-        live_config = true,
-        client = true,
-    },
-    ShowMeSkipSpace("其它"),
-    {
-        name = "Show_range",
-        label = "覆盖范围显示",
-        hover = "显示避雷针、高树的覆盖范围",
-        options =
-        {
-            { description = "关闭", data = false, hover = "" },
-            { description = "开启", data = true, hover = "使用有问题就关掉吧" },
-        },
-        default = true,
-    },
-    {
-        name = "Show_naughtiness",
-        label = "淘气值显示",
-        hover = "显示玩家的淘气值\n如果开启了【综合状态显示】模组，淘气值将显示在它的小部件里，否则在人物头顶说出淘气值",
-        options = {
-            { description = "关闭", data = false },
-            { description = "开启", data = true, hover = "使用有问题就关掉吧" },
-        },
-        default = true,
-    },
+    ShowMeConfigOption("language", "语言 Language", "", { { description = "自动", data = "auto", hover = "检测语言包" }, { description = "简体中文", data = "chs", hover = "简体中文" }, { description = "繁体中文", data = "cht", hover = "繁体中文" }, { description = "English", data = "en", hover = "English" } }, "auto", true),
+    ShowMeConfigOption("show_food_stats_style", "食物属性样式", "", { { description = "详细", data = 1, hover = "饥饿: +12.5 / 精神: -10 / 生命: +3" }, { description = "简洁", data = 2, hover = "+12.5 / -10 / +3" } }, 1, true),
+    ShowMeConfigOption("show_food_stats_order", "食物属性顺序", "", { { description = "标准", data = 1, hover = "饥饿 / 精神 / 生命" }, { description = "生命优先", data = 2, hover = "生命 / 饥饿 / 精神" } }, 1, true),
+    ShowMeConfigOption("show_perish_estimate", "预计腐烂", "显示物品的腐烂预测，不影响宠物饥饿倒计时和生物寿命", { { description = "关闭", data = 0, hover = "否" }, { description = "开启", data = 1, hover = "是" }, { description = "禁止", data = 2, hover = showme_forbid_hover } }, 1),
+    ShowMeConfigOption("perish_style", "食物腐烂样式", "不新鲜于: 0.1 天( 0.3 天)", { { description = "总天数", data = 0, hover = "预计腐烂: 0.3 天" }, { description = "阶段", data = 1, hover = "不新鲜于：0.1 天" }, { description = "两者", data = 2, hover = "不新鲜于: 0.1 天( 0.3 天)" } }, 2, true),
+    ShowMeConfigOption("show_food_ingredient_units", "显示食物单位", "显示食物单位，比如肉类、蔬菜类、水果类！", { { description = "关闭", data = 0, hover = "否" }, { description = "开启", data = 1, hover = "是" }, { description = "禁止", data = 2, hover = showme_forbid_hover } }, 1),
+    ShowMeConfigOption("show_tool_remaining_uses", "显示工具剩余次数", "", { { description = "关闭", data = 0, hover = "否" }, { description = "开启", data = 1, hover = "是" }, { description = "禁止", data = 2, hover = showme_forbid_hover } }, 1),
+    ShowMeConfigOption("show_fertilizer_values", "显示肥料值", "", { { description = "关闭/禁止", data = false, hover = showme_forbid_hover }, { description = "详细", data = 1, hover = "催长剂: 8 / 堆肥: 8 / 粪肥: 32" }, { description = "简洁", data = 2, hover = "肥料: 8 / 8 / 32" } }, 1),
+    ShowMeConfigOption("display_hp", "显示血量", "", { { description = "自动", data = -1, hover = "取决于安装的模组" }, { description = "关闭", data = 0, hover = "鼠标指针查看生物将不显示血量" }, { description = "开启", data = 1, hover = "显示鼠标指针下的生物血量" }, { description = "禁止", data = 2, hover = showme_forbid_hover } }, 1),
+    ShowMeConfigOption("show_equipment_fuel_time", "穿戴装备耐久时间", "", { { description = "关闭/禁止", data = false, hover = showme_forbid_hover }, { description = "时间", data = 1, hover = "耐久: 1:19" }, { description = "天数", data = 2, hover = "耐久: 6.8 天" }, { description = "两者", data = 3, hover = "耐久: 3:59 ( 0.5 天 )" } }, 3),
+    ShowMeConfigOption("show_fuel", "物品燃料值", "显示物品的燃料值和火堆的燃烧效率", { { description = "关闭/禁止", data = false, hover = showme_forbid_hover }, { description = "开启", data = true, hover = "燃料值: 0:30" } }, true),
+    ShowMeConfigOption("show_planar_resist", "显示位面抵抗", "显示武器对位面抵抗目标的伤害，以及生物是否拥有位面抵抗", { { description = "关闭/禁止", data = false, hover = showme_forbid_hover }, { description = "开启", data = true, hover = "攻击力: 68 ( 位抗: 41.3 )" } }, true),
+    ShowMeConfigOption("show_crop_stress", "农作物状态显示", "例如缺肥料、水分、家族、有杂草等，成长计时不受影响。\n只有服务器选择「禁止」才会对所有玩家隐藏作物状态", { { description = "开启", data = 2 }, { description = "需园艺装备或沃姆伍德", data = 1, hover = "需装备耕作先驱帽/园艺帽或选择沃姆伍德才能查看。服务器选此档时玩家仍可「开启」直接查看" }, { description = "关闭", data = 0 }, { description = "禁止", data = 3, hover = showme_forbid_hover } }, 2),
+    ShowMeConfigOption("show_bundle_contents", "显示捆绑包内容", "", { { description = "开启", data = 1 }, { description = "关闭/禁止", data = 0, hover = showme_forbid_hover } }, 1),
+    ShowMeConfigOption("show_itemmimic", "显示拟态信息", "显示拟态物品的显形倒计时及暂停状态", { { description = "关闭/禁止", data = false, hover = showme_forbid_hover }, { description = "开启", data = true, hover = "拟态显形: 0:30" } }, true),
+    ShowMeConfigOption("show_klaus_sack_loot", "显示赃物袋重要战利品", "显示赃物袋中已生成的重要战利品。默认关闭；服务器设为禁止时，所有客户端均无法查看", { { description = "关闭", data = 0 }, { description = "开启", data = 1 }, { description = "禁止", data = 2, hover = showme_forbid_hover } }, 0),
+    ShowMeConfigOption("show_weight", "显示鱼、巨大作物的重量", "显示鱼和巨大作物的重量及其在重量范围中的百分比。默认关闭；服务器设为禁止时，所有客户端均无法查看", { { description = "关闭", data = 0 }, { description = "开启", data = 1 }, { description = "禁止", data = 2, hover = showme_forbid_hover } }, 0),
+    ShowMeSkipSpace("显示其它项"),
+    AddConfigOption("Show_range", "覆盖范围显示", "显示避雷针、高树的覆盖范围", { { description = "关闭", data = false, hover = "" }, { description = "开启", data = true, hover = "使用有问题就关掉吧" } }, true),
+    AddConfigOption("Show_naughtiness", "淘气值显示", "显示玩家的淘气值\n如果开启了【综合状态显示】模组，淘气值将显示在它的小部件里，否则在人物头顶说出淘气值", { { description = "关闭", data = false }, { description = "开启", data = true, hover = "使用有问题就关掉吧" } }, true),
 }
 
 for _, option in ipairs(showme_options) do

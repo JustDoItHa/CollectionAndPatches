@@ -11,7 +11,7 @@ end
 
 ---@param client_config table
 ---@param server_config table
----@param deps table 由 modmain.lua 注入的本地语言和高亮更新函数
+---@param deps table 由 modmain.lua 注入的本地语言更新函数
 return function(client_config, server_config, deps)
     local function SendPlayerConfig()
         SendModRPCToServer(MOD_RPC.ShowMe.SendConfig, _G.ZipAndEncodeString(client_config))
@@ -31,7 +31,6 @@ return function(client_config, server_config, deps)
             end
         end
 
-        deps.RefreshChests()
         if keyed_settings.language ~= nil then
             deps.SetupLanguage(client_config.language)
         end
