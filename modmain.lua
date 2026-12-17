@@ -387,6 +387,11 @@ if GetModConfigData("mod_change_part_switch") then
     modimport("scripts/mod_change_part_main.lua")
 end
 
+--Show Me 信息显示
+if GetModConfigData("show_me_switch") then
+    modimport("modules/show_me/main.lua")
+end
+
 --容器内容高亮一
 if GetModConfigData("container_high_light_switch") then
     modimport("scripts/container_high_light.lua")
