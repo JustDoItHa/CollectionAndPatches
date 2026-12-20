@@ -24,7 +24,7 @@ if TUNING.OPTIMISE_ANNOUNCEMENT > 0 then
                 time = _G.GetTime(),
                 text = text,
             })
-            SendModRPCToShard(GetShardModRPC["zy"]["announce"], text, _G.GetTime())
+            SendModRPCToShard(GetShardModRPC("zy", "announce"), text, _G.GetTime())
             return oldAnnounce(Net, text, ...)
         else
             _G.announceList = announceList
