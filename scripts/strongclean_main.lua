@@ -439,7 +439,7 @@ local function LoadListFromFile(path, list, label)
     file:close()
 end
 
-local strongcleanconfig = MODROOT .. "/modules/strongclean/"
+local strongcleanconfig = MODROOT .. "modules/strongclean/" -- MODROOT 本身以 "/" 结尾，避免拼出 "//" 被 [Mods] 沙箱拒绝
 if clean_mode == 0 then
     LoadListFromFile(strongcleanconfig .. "whitelist.txt", whitelist, 'Whitelist Add:')
 else
