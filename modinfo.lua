@@ -26,7 +26,7 @@ description = [[
 ----------------------------------------------------------------------
 
 author = "EL"
-version = "14.11.1.0"
+version = "14.11.2.0"
 
 folder_name = folder_name or "Collection And Patches[合集和补丁]"
 if not folder_name:find("workshop-") then
@@ -857,10 +857,10 @@ configuration_options[#configuration_options + 1] = AddOption("Digornot", "小�
 ---原版通用容器返鲜设置
 configuration_options[#configuration_options + 1] = AddOptionHeader("原版通用容器返鲜设置")
 configuration_options[#configuration_options + 1] = AddOption("common_container_preserve", "冰箱返鲜-总开关", "设置是否开原版通用容器返鲜功能", false)
-configuration_options[#configuration_options + 1] = AddConfigOption("icebox_freeze", "腐烂速度", "", { { description = "正常腐烂", data = "0.5" },
-                                                                                                       { description = "缓慢腐烂", data = "0.3" },
-                                                                                                       { description = "保鲜", data = "0" },
-                                                                                                       { description = "反鲜", data = "-5" }, }, "-5")
+configuration_options[#configuration_options + 1] = AddConfigOption("icebox_freeze", "腐烂速度", "", { { description = "正常腐烂", data = 0.5 },
+                                                                                                       { description = "缓慢腐烂", data = 0.3 },
+                                                                                                       { description = "保鲜", data = 0 },
+                                                                                                       { description = "反鲜", data = -5 }, }, -5)
 configuration_options[#configuration_options + 1] = AddConfigOption("krampus_sack_ice", "小偷包保鲜", "", { { description = "开启", data = true, hover = "小偷包保鲜,保鲜度同冰箱" },
                                                                                                             { description = "关闭", data = false }, }, false)
 configuration_options[#configuration_options + 1] = AddConfigOption("backpack_ice", "背包保鲜", "", { { description = "开启", data = true, hover = "背包包保鲜,保鲜度同冰箱" },

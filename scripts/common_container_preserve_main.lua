@@ -8,11 +8,11 @@ local backpack_ice = GetModConfigData("backpack_ice")
 local piggyback_ice = GetModConfigData("piggyback_ice")
 local cage_fridge = GetModConfigData("cage_frige")
 
-TUNING.PERISH_FRIDGE_MULT = GetModConfigData("icebox_freeze")
+TUNING.PERISH_FRIDGE_MULT = tonumber(GetModConfigData("icebox_freeze")) or TUNING.PERISH_FRIDGE_MULT
 
-TUNING.PERISH_SALTBOX_MULT = GetModConfigData("saltlicker")
+TUNING.PERISH_SALTBOX_MULT = tonumber(GetModConfigData("saltlicker")) or TUNING.PERISH_SALTBOX_MULT
 
-TUNING.PERISH_MUSHROOM_LIGHT_MULT = GetModConfigData("mushroom_frige")
+TUNING.PERISH_MUSHROOM_LIGHT_MULT = tonumber(GetModConfigData("mushroom_frige")) or TUNING.PERISH_MUSHROOM_LIGHT_MULT
 if cage_fridge then 
 	AddPrefabPostInit("sisturn", function (inst)
 		inst:AddTag("fridge")

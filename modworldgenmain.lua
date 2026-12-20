@@ -19,8 +19,9 @@ if not (interesting_tumbleweed_switch_l and interesting_tumbleweed_refresh_switc
 	return
 end
 if pattern == 1 then
+	local room_added = {}
 	AddTaskSetPreInitAny(function (tasks)
-		if tasks~=nil and tasks.location =="forest" or (tasks.location =="cave" and cave) then
+		if tasks ~= nil and (tasks.location == "forest" or (tasks.location == "cave" and cave)) then
 			print("名字",tasks.name)
 			print("地形集",tasks.tasks)
 			for k,v in pairs(tasks.tasks) do
@@ -28,16 +29,21 @@ if pattern == 1 then
 				print("地形编号",k)
 				print("地形名称",v)
 				local task = tasks_.GetTaskByName(v)
-				local rooms = task.room_choices 
-				for k1, room in pairs(rooms) do
-					print("房间 ",k1)	
-					local newroom = _G.terrain.rooms[k1] or nil
-					if newroom ~=nil and newroom.contents ~= nil then 			
-						if newroom.contents.countprefabs == nil  then 
-							newroom.contents["countprefabs"]={}
+				if task ~= nil and task.room_choices ~= nil then
+					for k1, room in pairs(task.room_choices) do
+						if not room_added[k1] then
+							room_added[k1] = true
+							print("房间 ",k1)
+							AddRoomPreInit(k1, function(roomdata)
+								if roomdata ~= nil and roomdata.contents ~= nil then
+									if roomdata.contents.countprefabs == nil then
+										roomdata.contents.countprefabs = {}
+									end
+									roomdata.contents.countprefabs.tumbleweedspawner = orders
+									print("风滚草刷新点添加成功")
+								end
+							end)
 						end
-						newroom.contents.countprefabs.tumbleweedspawner = orders
-						print("风滚草刷新点添加成功")
 					end
 				end
 			end
