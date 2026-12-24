@@ -392,6 +392,7 @@ local function fn()
     inst:WatchWorldState("isfullmoon", doBenefit_catbigbag)
     --inst:WatchWorldState("moonphase",doBenefit_catbigbag)
     inst:WatchWorldState("isday", insulatorstate)
+    inst:WatchWorldState("season", insulatorstate)
 
     inst.OnSave = onsave
     inst.OnLoad = onload

@@ -319,6 +319,20 @@ AddPrefabPostInit("bluebigbag", function(inst)
     end
 end)
 
+--小猫包/猫包 恒温：装备期间每帧把玩家体温维持在初始舒适温度，而不是只在装备瞬间触发一次
+AddComponentPostInit("temperature", function(Temperature, inst)
+    local old_OnUpdate = Temperature.OnUpdate
+    if old_OnUpdate == nil then
+        return
+    end
+    function Temperature:OnUpdate(dt, applyhealthdelta)
+        old_OnUpdate(self, dt, applyhealthdelta)
+        if (inst.catback_protect or inst.catbigbag_protect) and self.settemp == nil and self.current ~= nil then
+            self:SetTemperature(TUNING.STARTING_TEMP)
+        end
+    end
+end)
+
 --modimport("scripts/skin/catback_skin_list.lua")
 
 table.insert(TUNING.cap_skin_item_list,"catback")
