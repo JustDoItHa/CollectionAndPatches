@@ -146,8 +146,9 @@ if IsServer then
 						end
 					end ,item, giver)
 				end
-			else oldonaccept(inst, giver, item)
-				StartMinigame(inst)
+			else
+				-- pig_token 的小游戏由原版 onaccept 内部处理，这里不能再调用 StartMinigame（它是 pigking.lua 的局部函数）
+				oldonaccept(inst, giver, item)
 			end
 		end
 	end)
@@ -218,7 +219,7 @@ if IsServer then
 	------------------------------------------------------------------------------------------------------------------------------------------------------------------
 	local actions_give_fn = GLOBAL.ACTIONS.GIVE.fn
 	GLOBAL.ACTIONS.GIVE.fn = function(act)
-		if act.target and act.target.prefab == "birdcage" or act.target.prefab == "pigking" or act.target.prefab == "antlion" then
+		if act.target ~= nil and (act.target.prefab == "birdcage" or act.target.prefab == "pigking" or act.target.prefab == "antlion") then
 			local pigking = act.target
 			local abletoaccept, reason = pigking.components.trader:AbleToAccept(act.invobject, act.doer)
 			if abletoaccept then
