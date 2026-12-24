@@ -3128,7 +3128,6 @@ else
     AddNewConfig("COMPATIBLE_MODE", "Compatible Mode", false, BoolOpt, "Make this mod more compatible with other mods")
 end
 
-----------------------------
 --------------------------- 神秘强化炉-----------------------------
 configuration_options[#configuration_options + 1] = AddOptionHeader("神秘强化炉")
 configuration_options[#configuration_options + 1] = AddOption("wb_strengthen_switch", "总开关", "是否开启神秘强化炉", false)

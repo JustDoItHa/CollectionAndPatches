@@ -3,6 +3,45 @@ local _ = require('utils/wb_util')
 local buffs_config = {}
 
 -- ===========================================================
+-- 纯计算辅助（真实更新与预览共用同一套公式，不修改实例状态）
+-- ===========================================================
+local function CalcLevelDamage(inst, state, config, level, do_mode)
+    local base = config.weapon_base or 5
+    if do_mode ~= "increase" then
+        base = base - 1
+    end
+    if (inst.components.weapon ~= nil and inst.components.weapon:CanRangedAttack())
+            or _.Includes(config.rangedattack_list, inst.prefab) then
+        base = base / 2
+    end
+
+    local level_damage = base * 2 ^ (level / 2)
+    local level_damage2 = level_damage
+    local original_damage = state.original_damage
+    if original_damage == nil and inst.components.weapon ~= nil then
+        original_damage = inst.components.weapon.damage -- 0 级未绑定过 buff 时兜底
+    end
+    if type(original_damage) == "number" and original_damage > 0 then -- 防止原始伤害为 0 时除零产生 NaN
+        level_damage2 = original_damage + (((original_damage * 2) - original_damage) * (level_damage / (original_damage * 2)))
+    end
+
+    return _.Floor(math.max(level_damage, level_damage2), 1) -- 差异化
+end
+
+local function CalcLevelAbsorbPercent(inst, state, level)
+    local base = state.original_absorb_percent
+    if base == nil and inst.components.armor ~= nil then
+        base = inst.components.armor.absorb_percent -- 0 级未绑定过 buff 时兜底
+    end
+    base = base or 0
+    local level_absorb_percent = _.Floor(base + (1 - base) * ((1 + level) / (10 + level)), 4)
+    if level_absorb_percent > 1 then
+        level_absorb_percent = 0.9999
+    end
+    return level_absorb_percent
+end
+
+-- ===========================================================
 -- 移速
 buffs_config['moving_speed'] = {
     label = "移速",
@@ -63,18 +102,8 @@ buffs_config['damage'] = {
         config.update_fn(inst, level, state, config)
     end,
     update_fn = function(inst, level, state, config)
-        local base = config.weapon_base or 5
-        if inst.components.wb_strengthen.do_mode ~= "increase" then
-            base = config.weapon_base - 1
-        end
-        if inst.components.weapon:CanRangedAttack() or _.Includes(config.rangedattack_list, inst.prefab) then
-            base = base / 2
-        end
-
-        local level_damage = base * 2 ^ (level / 2)
-        local level_damage2 = state.original_damage + (((state.original_damage * 2) - state.original_damage) * (level_damage / (state.original_damage * 2)))
-
-        state.level_damage = _.Floor(math.max(level_damage, level_damage2), 1) -- 差异化
+        local do_mode = inst.components.wb_strengthen and inst.components.wb_strengthen.do_mode
+        state.level_damage = CalcLevelDamage(inst, state, config, level, do_mode)
         inst.components.weapon:SetDamage()
     end,
     unbind_fn = function(inst, level, state, config)
@@ -103,11 +132,7 @@ buffs_config['absorb_percent'] = {
         config.update_fn(inst, level, state, config)
     end,
     update_fn = function(inst, level, state, config)
-        local base = state.original_absorb_percent
-        state.level_absorb_percent = _.Floor(base + (1 - base) * ((1 + level) / (10 + level)), 4)
-        if state.level_absorb_percent > 1 then
-            state.level_absorb_percent = 0.9999
-        end
+        state.level_absorb_percent = CalcLevelAbsorbPercent(inst, state, level)
         inst.components.armor:SetAbsorption()
     end,
     unbind_fn = function(inst, level, state, config)
@@ -150,6 +175,7 @@ buffs_config['eternal'] = {
             inst.components.armor.indestructible = true
         end
         if inst.components.weapon then
+            state.original_attackwear = inst.components.weapon.attackwear
             inst.components.weapon.attackwear = 0
         end
         if inst.components.finiteuses or inst.components.fueled then
@@ -167,7 +193,7 @@ buffs_config['eternal'] = {
             inst.components.armor.indestructible = false
         end
         if inst.components.weapon then
-            inst.components.weapon.attackwear = 1
+            inst.components.weapon.attackwear = state.original_attackwear or 1
         end
         if inst.components.finiteuses or inst.components.fueled then
             inst:RemoveEventCallback("percentusedchange", config.onpercentusedchange)
@@ -221,6 +247,9 @@ buffs_config['poison'] = {
         level = math.floor(level * (9 / 12))
         if level > 9 then
             level = 9
+        end
+        if target == nil or not target:IsValid() then
+            return
         end
         if not target.LyMagicWeaponPoisonLevel or target.LyMagicWeaponPoisonLevel < level then
             --------剧毒覆盖
@@ -403,8 +432,6 @@ buffs_config['multhits'] = {
                     shadow:SetTarget(target)
                     shadow:SetPlayer(attacker)
                     shadow:InitAnim("wilson", attacker.prefab)
-                    local nx, nv, nz = (pos + offset):Get()
-                    print("multhit! roa =", roa, "nx,ny,nz =", nx, nv, nz)
                     Sleep(sleeptime)
                 end
             end)
@@ -479,13 +506,13 @@ buffs_config['protect'] = {
     tags = { "armor" },
     isprizebuff = true,
     isincrease = true,
-    protect_carehealth = function(owner, data)
+    protect_carehealth = function(owner, data, armor)
         if not owner.components.health or owner.components.health:IsDead() or owner:HasTag("playerghost") then
             return
         end
         local currenthealth = owner.components.health.currenthealth
-        local armor = owner.components.inventory:GetEquippedItem(EQUIPSLOTS.BODY)
-        local level = (armor and armor.components.wb_strengthen and armor.components.wb_strengthen.level)
+        -- 从触发buff的装备本身读取等级，兼容头/身体护甲
+        local level = (armor ~= nil and armor.components.wb_strengthen and armor.components.wb_strengthen.level)
         if not level then
             return
         end
@@ -493,23 +520,31 @@ buffs_config['protect'] = {
         if level > 9 then
             level = 9
         end
-        if not owner.ProtectCareHealthCd then
-            owner.ProtectCareHealthCd = 0
-        end
-        local cd = owner.ProtectCareHealthCd and ((600 - 50 * level) - GetTime() + owner.ProtectCareHealthCd) or 1 -- 栈溢出
-        -- print("固守buff监听主人状况", "armor:", armor, "currenthealth:", currenthealth, "CD:", cd)
-        if currenthealth <= 30 and cd <= 0 then
-            owner.components.health:SetPercent(1.0)
-            owner.ProtectCareHealthCd = GetTime()
+        if currenthealth <= 30 then
+            local lasttime = owner.ProtectCareHealthCd
+            if lasttime == nil or (GetTime() - lasttime) >= (600 - 50 * level) then
+                owner.components.health:SetPercent(1.0)
+                owner.ProtectCareHealthCd = GetTime()
+            end
         end
     end,
     onequipped = function(inst, level, state, config, data)
         local owner = data.owner
-        inst:ListenForEvent("healthdelta", config.protect_carehealth, owner)
+        if owner == nil then
+            return
+        end
+        if inst._protect_carehealth_listener == nil then
+            inst._protect_carehealth_listener = function(owner, data)
+                config.protect_carehealth(owner, data, inst)
+            end
+        end
+        inst:ListenForEvent("healthdelta", inst._protect_carehealth_listener, owner)
     end,
     onunequipped = function(inst, level, state, config, data)
         local owner = data.owner
-        inst:RemoveEventCallback("healthdelta", config.protect_carehealth, owner)
+        if owner ~= nil and inst._protect_carehealth_listener ~= nil then
+            inst:RemoveEventCallback("healthdelta", inst._protect_carehealth_listener, owner)
+        end
     end,
 }
 -- 吸收
@@ -632,14 +667,14 @@ buffs_config['knockback'] = {
         if level > 9 then
             level = 9
         end
-        local x, y, z = inst:GetPosition():Get()
-        local ents = TheSim:FindEntities(x, y, z, 2.5, { "_combat" }, { "companion" })
         local owner = inst.components.inventoryitem:GetGrandOwner()
-        local rad = 3
-        -- print("ontakedamage_knockback")
         if not owner or math.random() > config.buff_knockback_persent[level] then
             return
         end
+        -- 装备放在背包中时自身坐标不可靠，应以持有者位置为中心搜索敌人
+        local x, y, z = owner.Transform:GetWorldPosition()
+        local ents = TheSim:FindEntities(x, y, z, 2.5, { "_combat" }, { "companion" })
+        local rad = 3
         -- print("ontakedamage_knockback_success!")
         for k, v in pairs(ents) do
             if v and v:IsValid() and v ~= owner and v.components.combat and v.components.health and
@@ -711,7 +746,7 @@ buffs_config['bind'] = {
     update_fn = function(inst, level, state, config)
     end,
     unbind_fn = function(inst, level, state, config)
-        inst:RemoveEventCallback("perishchange", config.onputininventory)
+        inst:RemoveEventCallback("onputininventory", config.onputininventory)
     end
 }
 -- ===========================================================
@@ -750,7 +785,7 @@ for buff_name, buff in pairs(buffs_config) do
             state.level = level
         end
         buff.unbind_fn = function(inst, level, state, config)
-            if inst.components.weapon.__onattackfn_map ~= nil then
+            if inst.components.weapon ~= nil and inst.components.weapon.__onattackfn_map ~= nil then
                 inst.components.weapon.__onattackfn_map[buff_name] = nil
             end
         end
@@ -772,7 +807,7 @@ for buff_name, buff in pairs(buffs_config) do
         end
         buff.unbind_fn = function(inst, level, state, config)
             if inst.__onarmordamaged_map and inst.__onarmordamaged_map[buff_name] then
-                inst:RemoveEventCallback("perishchange", inst.__onarmordamaged_map[buff_name])
+                inst:RemoveEventCallback("armordamaged", inst.__onarmordamaged_map[buff_name])
                 inst.__onarmordamaged_map[buff_name] = nil
             end
         end
@@ -806,7 +841,7 @@ for buff_name, buff in pairs(buffs_config) do
                 inst.__onequipped_map[buff_name] = nil
             end
             if inst.__onunequipped_map and inst.__onunequipped_map[buff_name] then
-                inst:RemoveEventCallback("equipped", inst.__onunequipped_map[buff_name])
+                inst:RemoveEventCallback("unequipped", inst.__onunequipped_map[buff_name])
                 inst.__onunequipped_map[buff_name] = nil
             end
         end
@@ -940,6 +975,10 @@ end
 
 -- 刷新状态
 function WbStrengthen:Refresh()
+    -- 批量更新等级时由 SetLevel 统一刷新一次，避免反复穿脱装备
+    if self.__defer_refresh then
+        return
+    end
     -- 脱下装备再换上，刷新状态
     if not self.inst.components.inventoryitem then
         return
@@ -1040,11 +1079,60 @@ function WbStrengthen:GetLevel()
     end
 end
 
+-- 是否存在本次升级可抽取的奖励 BUFF（与 SetLevel 的检查一致，不掷随机数）
+function WbStrengthen:CanGainPrizeBuff(level)
+    for buff_name, buff in pairs(prize_buffs_config) do
+        local checklevel = buff.level == nil or buff.level <= level
+        local checkincrease = buff.isincrease ~= true or self.do_mode == "increase"
+        local checkhastag = buff.tags == nil or _.Every(buff.tags, function(tag)
+            return self.inst:HasTag(tag)
+        end)
+        local checkexistence = _.Includes(self.prize_buff_list, buff_name) ~= true
+        if checklevel and checkincrease and checkhastag and checkexistence then
+            return true
+        end
+    end
+    return false
+end
+
+-- 纯数据预览：计算指定等级下的属性（不创建临时实体、不消耗随机数）
+function WbStrengthen:GetLevelPreview(level)
+    level = level or 0
+    local do_mode = self.do_mode or 'strengthen'
+    if do_mode == 'strengthen' and level > 13 then
+        level = 13 -- 与 SetLevel 的强化封顶一致
+    end
+    local damage = 0
+    if self.inst:HasTag('weapon') then
+        damage = CalcLevelDamage(self.inst, self.buffs_status['damage'] or {},
+            buffs_config['damage'], level, do_mode)
+    end
+    local absorb_percent = 0
+    if self.inst:HasTag('armor') then
+        absorb_percent = CalcLevelAbsorbPercent(self.inst,
+            self.buffs_status['absorb_percent'] or {}, level)
+    end
+    -- 奖励 BUFF 预览：确定性显示本次升级上限，避免每次刷新随机闪烁
+    local prizebuff_count = #self.prize_buff_list
+    local due = math.floor(level / 2)
+    if due > prizebuff_count and self:CanGainPrizeBuff(level) then
+        prizebuff_count = prizebuff_count + 1
+    end
+    return {
+        level = level,
+        damage = damage,
+        absorb_percent = absorb_percent,
+        prizebuff_count = prizebuff_count,
+    }
+end
+
 -- 设置等级, 默认非作弊，13级卷轴仅控制台可出，可以加全BUFF
 function WbStrengthen:SetLevel(level, cheating)
     if nil == cheating then
         cheating = false
     end
+    level = level or 0
+    self.__defer_refresh = true
 
     self.level = level
 
@@ -1062,7 +1150,8 @@ function WbStrengthen:SetLevel(level, cheating)
         local hasTag = buff.tags == nil or _.Every(buff.tags, function(tag)
             return self.inst:HasTag(tag)
         end)
-        if hasTag and ((buff.isincrease == true and self.do_mode == "increase") or true) then
+        local allowmode = buff.isincrease ~= true or self.do_mode == "increase" -- 附魔专属BUFF（如永恒）强化模式不获得
+        if hasTag and allowmode then
             if self.level < buff.level then
                 if self:HasBuff(buff_name) then
                     self:UnBindBuff(buff_name)
@@ -1082,7 +1171,7 @@ function WbStrengthen:SetLevel(level, cheating)
     if due_prize_buff_count > #self.prize_buff_list then
         local surplus_buff_list = {}
         for buff_name, buff in pairs(prize_buffs_config) do
-            local checklevel = (buff.level ~= nil and buff.level >= self.level) or true -- 检查是否满足等级
+            local checklevel = buff.level == nil or buff.level <= self.level -- 检查是否满足等级
             local checkincrease = buff.isincrease ~= true or self.do_mode == "increase" -- 检查是否附魔才可以
             local checkhastag = buff.tags == nil or _.Every(buff.tags, function(tag)
                 return self.inst:HasTag(tag)
@@ -1127,6 +1216,7 @@ function WbStrengthen:SetLevel(level, cheating)
         end
     end
 
+    self.__defer_refresh = nil
     self:Refresh()
 
 end

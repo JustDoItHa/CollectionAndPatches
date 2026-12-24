@@ -15,7 +15,7 @@ end
 local function onsave(inst, data)
 end
 
-function MakeSketchPrefab (data)
+local function MakeSketchPrefab (data)
   local prefab_name = "wb_strengthen_" .. data.mode .."_protectpaper"
   STRINGS.NAMES[string.upper(prefab_name)] = data.name
 

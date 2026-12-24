@@ -36,8 +36,8 @@ local food_list = {
       inst.wb_strengthen_probability = 0.01 -- 加1.5%概率
     end,
     buff_onextend = function (inst, target)
-      inst.components.timer:StopTimer('regenover')
-      inst.components.timer:StartTimer('regenover', inst.param.buff_duration)
+      inst.components.timer:StopTimer('buffover')
+      inst.components.timer:StartTimer('buffover', inst.param.buff_duration)
     end,
     buff_ondetach = function (inst, target)
       inst.wb_strengthen_probability = 0
@@ -79,8 +79,8 @@ local food_list = {
       inst.wb_strengthen_probability = 0.01 -- 加1.5%概率
     end,
     buff_onextend = function (inst, target)
-      inst.components.timer:StopTimer('regenover')
-      inst.components.timer:StartTimer('regenover', inst.param.buff_duration)
+      inst.components.timer:StopTimer('buffover')
+      inst.components.timer:StartTimer('buffover', inst.param.buff_duration)
     end,
     buff_ondetach = function (inst, target)
       inst.wb_strengthen_probability = 0
@@ -94,7 +94,7 @@ for i, param in ipairs(food_list) do
   end
 end
 
-function MakeFood(name, param)
+local function MakeFood(name, param)
   STRINGS.NAMES[string.upper(name)] = param.name
 	local assets = {}
   if param.assets then
@@ -172,7 +172,7 @@ function MakeFood(name, param)
 	return Prefab(name, fn, assets)
 end
 
-function MakeFoodBuff(name, param)
+local function MakeFoodBuff(name, param)
 	local function fn()
 		local inst = CreateEntity()
 

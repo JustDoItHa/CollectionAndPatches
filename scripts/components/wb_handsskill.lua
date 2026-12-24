@@ -167,6 +167,9 @@ skill_configs['召唤闪电'] = {
   canuseonpoint = true,
   spellfn = function(level, skill, staff, target, pos)
     local caster = staff.components.inventoryitem.owner
+    if caster == nil then
+      return false
+    end
     --local Sleep = GLOBAL.Sleep
     local TheWorld = _G.TheWorld
     local num_lightnings = 16
@@ -192,6 +195,9 @@ skill_configs['召唤鸟'] = {
       return false
     end
     local caster = staff.components.inventoryitem.owner
+    if caster == nil then
+      return false
+    end
     local pt = caster:GetPosition()
     local ents = TheSim:FindEntities(pt.x, pt.y, pt.z, 10, nil, nil, {'magicalbird'})
     if #ents > 30 then
@@ -274,9 +280,10 @@ skill_configs['催熟作物'] = {
     end
 
     local caster = staff.components.inventoryitem.owner
-    if caster then
-      caster.components.talker:Say('Orchideous!')
+    if caster == nil then
+      return false
     end
+    caster.components.talker:Say('Orchideous!')
     local x,
       y,
       z = caster.Transform:GetWorldPosition()

@@ -104,12 +104,12 @@ local function MakeBundle(name)
         local count = 0
         for index, item in ipairs(items) do
           local wbs = item and item.components.wb_strengthen
-          if wbs and bundlinginst.force or not wbs.do_mode or wbs.do_mode == bundlinginst.mode then
-            item.components.wb_strengthen.do_mode = bundlinginst.mode
+          if wbs and (bundlinginst.force or not wbs.do_mode or wbs.do_mode == bundlinginst.mode) then
+            wbs.do_mode = bundlinginst.mode
             if bundlinginst.level and bundlinginst.level == 13 then
-				item.components.wb_strengthen:SetLevel(item.components.wb_strengthen:GetLevel()+1, true)
+				wbs:SetLevel(wbs:GetLevel()+1, true)
 			else
-				item.components.wb_strengthen:SetLevel(bundlinginst.level)
+				wbs:SetLevel(bundlinginst.level)
 			end
             count = count + 1
           end

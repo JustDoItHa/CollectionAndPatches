@@ -4,28 +4,22 @@ local _G = GLOBAL
 local TUNING = _G.TUNING
 
 local TheNet = _G.TheNet
-local TheWorld = _G.TheWorld
-local ThePlayer = _G.ThePlayer
 
 local Ingredient = _G.Ingredient
 local AddClassPostConstruct = env.AddClassPostConstruct
 local Vector3 = _G.Vector3
 local SendModRPCToServer = _G.SendModRPCToServer
-local SendModRPCToClient = _G.SendModRPCToClient
 local GetModRPC = _G.GetModRPC
 local AddModRPCHandler = _G.AddModRPCHandler
 local SpawnPrefab = _G.SpawnPrefab
 local AllRecipes = _G.AllRecipes
-local BUTTONFONT = _G.BUTTONFONT
 local NEWFONT = _G.NEWFONT
 local ANCHOR_LEFT = _G.ANCHOR_LEFT
 local ANCHOR_MIDDLE = _G.ANCHOR_MIDDLE
-local TheInput = _G.TheInput
 local STRINGS = _G.STRINGS
 local RECIPETABS = _G.RECIPETABS
 local TECH = _G.TECH
 local json = _G.json
-local net_string = _G.net_string
 local pcall = _G.pcall
 local RPC = _G.RPC
 local ACTIONS = _G.ACTIONS
@@ -46,20 +40,8 @@ local Widget = require("widgets/widget")
 local ItemSlot = require("widgets/itemslot")
 
 local wb_strengthen_weapon_base = GetModConfigData("wb_strengthen_weapon_base") or 5 -- 强化伤害基数
-local wb_strengthen_increase = GetModConfigData("wb_strengthen_increase") or 5 -- 强化伤害基数
+local wb_strengthen_increase = GetModConfigData("wb_strengthen_increase") -- 是否启用附魔
 
-
---PrefabFiles = {
---  'wb_strengthenstove',
---  'wb_strengthen_levelpaper',
---  'wb_strengthen_bindpaper',
---  'wb_strengthen_protectpaper',
---  'wb_strengthen_food',
---  'wb_handsskill_paper',
---  'ly_magical_shadow',
---  'ly_magical_weaponsparks',
---  'poisonbubble',
---}
 table.insert(PrefabFiles, "wb_strengthenstove")
 table.insert(PrefabFiles, "wb_strengthen_levelpaper")
 table.insert(PrefabFiles, "wb_strengthen_bindpaper")
@@ -565,9 +547,19 @@ CreateContainer('wb_handsskill_paper_container', containers.params["wb_strengthe
 
 
 AddModRPCHandler('wb_strengthenstove', 'strengthen', function(player, inst, item, isincrease)
-  if item == nil then return end
+  if item == nil or inst == nil then return end
+  if not item:IsValid() or not inst:IsValid() then return end
 
   if not item.components.wb_strengthen then return end
+
+  -- 服务端校验：必须是正打开强化炉的玩家，且物品在强化炉槽位中，防止伪造RPC强化任意物品
+  local container = inst.components.container
+  if container == nil or container.openlist == nil or not container.openlist[player] then
+    return
+  end
+  if container:GetItemInSlot(1) ~= item then
+    return
+  end
 
   local item_wbs = item.components.wb_strengthen
 
@@ -580,6 +572,11 @@ AddModRPCHandler('wb_strengthenstove', 'strengthen', function(player, inst, item
   -- 禁用了附魔
   if do_mode == "increase" and wb_strengthen_increase ~= true then
     return player.components.talker:Say('好像啥事都没发生！')
+  end
+
+  -- 最高等级检查放在扣除材料之前，避免白扣宝石
+  if do_mode == "strengthen" and item_wbs.level + 1 > 13 then
+    return player.components.talker:Say('最高只能强化+13哦！')
   end
 
   local consume_prefab = "redgem"
@@ -596,9 +593,6 @@ AddModRPCHandler('wb_strengthenstove', 'strengthen', function(player, inst, item
     player.components.inventory:ConsumeByName(consume_prefab, consume_amount)
 
     if do_mode == "strengthen" then
-      if item_wbs.level + 1 > 13 then
-        return player.components.talker:Say('最高只能强化+13哦！')
-      end
       item.components.wb_strengthen:DoStrengthen(player)
     elseif do_mode == "increase" then
       item.components.wb_strengthen:DoIncrease(player)
@@ -638,11 +632,7 @@ AddRecipe2("wb_strengthenstove_n", -- name
 
 local TechTree = require("techtree")
 table.insert(TechTree.AVAILABLE_TECH, "WB_STRENGTHENSTOVE")
-TechTree.Create = function(t)
-	t = t or {}
-	for i, v in ipairs(TechTree.AVAILABLE_TECH) do t[v] = t[v] or 0 end
-	return t
-end
+-- 原版 TechTree.Create 会自动遍历 AVAILABLE_TECH，无需覆盖全局函数
 TECH.NONE.WB_STRENGTHENSTOVE = 0
 TECH.WB_STRENGTHENSTOVE_ONE = { WB_STRENGTHENSTOVE = 1 }
 
@@ -687,7 +677,7 @@ for name, config in pairs(STRINGS_CONFIGS) do
 end
 
 --local WB_STRENGTHENSTOVE_TAB = AddRecipeTab('神秘的强化炉', 200, "images/inventoryimages2.xml", 'wintersfeastoven.tex', nil, true)
-local WB_STRENGTHENSTOVE_TAB = AddRecipeTab('神秘的强化炉' or "", 200, "images/inventoryimages2.xml", "wintersfeastoven.tex", nil, true)
+local WB_STRENGTHENSTOVE_TAB = AddRecipeTab('神秘的强化炉', 200, "images/inventoryimages2.xml", "wintersfeastoven.tex", nil, true)
 
 AddRecipe("wb_strengthen_clearpaper", { Ingredient('papyrus', 1), Ingredient('nightmarefuel', 10) }, WB_STRENGTHENSTOVE_TAB, TECH.WB_STRENGTHENSTOVE_ONE, nil, 1, true, nil, nil, "images/inventoryimages2.xml", "sketch.tex")
 AddRecipe("wb_strengthen_bindpaper", { Ingredient('papyrus', 1), Ingredient('nightmarefuel', 10), Ingredient('atrium_key', 1) }, WB_STRENGTHENSTOVE_TAB, TECH.WB_STRENGTHENSTOVE_ONE, nil, 1, true, nil, nil, "images/inventoryimages2.xml", "sketch.tex")

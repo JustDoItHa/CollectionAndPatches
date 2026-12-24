@@ -61,7 +61,7 @@ local function common(Sim, level, loop)
 	return inst
 end
 
-function MakeBubble(name, level, loop)
+local function MakeBubble(name, level, loop)
 	local function fn(Sim)
 		local inst = common(Sim, 2, true)
 		return inst

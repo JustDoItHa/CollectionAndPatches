@@ -1,5 +1,5 @@
------------���´���������������¯mod������
------------�ڴ˱�ʾ��ߵľ��⣡
+-----------本文件来源于神秘强化炉mod移植
+-----------在此表示最高的敬意！
 
 local assets = {
   Asset('ANIM', 'anim/lavaarena_shadow_lunge.zip'),
@@ -164,7 +164,6 @@ local function fn()
     --self.components.combat:DoAttack(self.target, nil, nil, "strong")--"shadow")
     if self and self:IsValid() and self.target and self.target:IsValid() then
       local dist = math.sqrt(self:GetDistanceSqToInst(self.target))
-      print('shadow attacks!', self.player, self.target, dist)
       if
         self.player and self.target and dist <= 3.5 and self.target.components.health and
           not self.target.components.health:IsDead()

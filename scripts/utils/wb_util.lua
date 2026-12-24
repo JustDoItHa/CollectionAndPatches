@@ -37,7 +37,7 @@ end
 
 -- 查找元素
 local function IndexOf (list, value, length)
-  local item, index Find(list, function (item, index)
+  local item, index = Find(list, function (item, index)
     return item == value
   end, length)
   return index
@@ -115,9 +115,9 @@ end
 
 -- 创建一个调用func的函数，func函数会接收partials附加参数。
 local function Bind(func, ...)
-  local args = ...
+  local args = { ... }
   return function (...)
-    return func(args, ...)
+    return func(unpack(args), ...)
   end
 end
 

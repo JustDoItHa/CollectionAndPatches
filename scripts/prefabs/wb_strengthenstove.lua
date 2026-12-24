@@ -142,15 +142,12 @@ local function GetContainerData (inst)
   data.c_absorb_percent = ((c_item_wbs.buffs_status["absorb_percent"] and c_item_wbs.buffs_status["absorb_percent"].level_absorb_percent) or 0)
   data.c_prizebuff_count = #c_item_wbs.prize_buff_list
 
-  local n_item = SpawnPrefab(c_item.prefab)
-  local n_item_wbs = n_item.components.wb_strengthen
-  n_item_wbs.do_mode = c_item_wbs.do_mode
-  n_item_wbs:SetLevel(c_item_wbs.level + 1)
-
-  data.n_level = n_item_wbs.level
-  data.n_damage = ((n_item_wbs.buffs_status["damage"] and n_item_wbs.buffs_status["damage"].level_damage) or 0)
-  data.n_absorb_percent = ((n_item_wbs.buffs_status["absorb_percent"] and n_item_wbs.buffs_status["absorb_percent"].level_absorb_percent) or 0)
-  data.n_prizebuff_count = #n_item_wbs.prize_buff_list
+  -- 纯数据计算预览，不再 SpawnPrefab 模拟（避免实体创建/销毁开销、随机闪烁与消耗随机数）
+  local preview = c_item_wbs:GetLevelPreview(c_item_wbs.level + 1)
+  data.n_level = preview.level
+  data.n_damage = preview.damage
+  data.n_absorb_percent = preview.absorb_percent
+  data.n_prizebuff_count = preview.prizebuff_count
 
   if inst.components.container.opencount == 1 then
     for doer, value in pairs(inst.components.container.openlist) do
@@ -165,16 +162,14 @@ local function GetContainerData (inst)
     end
   end
 
-  n_item:Remove()
-  n_item = nil
-
   return data
 end
 
 local function UpdateContainerData (inst)
   local data = GetContainerData(inst)
   local suc, data_str = pcall(json.encode, data)
-  if suc then
+  if suc and data_str ~= inst._last_container_data_str then
+    inst._last_container_data_str = data_str
     inst._container_data:set(data_str)
     if TheWorld.ismastersim then
       inst:PushEvent("watch_container_data")
@@ -250,19 +245,26 @@ local function fn()
 
   UpdateContainerData(inst)
   inst.UpdateContainerData = function () return UpdateContainerData(inst) end
+  -- 开炉者背包变化只影响宝石数量，仅对宝石相关物品触发刷新
+  inst._on_doer_item_change = function (doer, data)
+    local item = data ~= nil and data.item or nil
+    if item == nil or item.prefab == "redgem" or item.prefab == "purplegem" then
+      UpdateContainerData(inst)
+    end
+  end
   inst:ListenForEvent("itemget", inst.UpdateContainerData)
   inst:ListenForEvent("itemlose", inst.UpdateContainerData)
   inst:ListenForEvent("onopen", function (inst, data)
     if inst.UpdateContainerData then
       inst.UpdateContainerData(inst)
-      data.doer:ListenForEvent("itemget", inst.UpdateContainerData)
-      data.doer:ListenForEvent("itemlose", inst.UpdateContainerData)
+      data.doer:ListenForEvent("itemget", inst._on_doer_item_change)
+      data.doer:ListenForEvent("itemlose", inst._on_doer_item_change)
     end
   end)
   inst:ListenForEvent("onclose", function (inst, data)
     if inst.UpdateContainerData then
-      data.doer:RemoveEventCallback("itemget", inst.UpdateContainerData)
-      data.doer:RemoveEventCallback("itemlose", inst.UpdateContainerData)
+      data.doer:RemoveEventCallback("itemget", inst._on_doer_item_change)
+      data.doer:RemoveEventCallback("itemlose", inst._on_doer_item_change)
     end
   end)
 
