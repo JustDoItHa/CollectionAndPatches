@@ -1,6 +1,24 @@
 local containercfg = GetModConfigData("container_organize_preference")
 local hasmultisort = containercfg == -2 or containercfg == true
 
+-- CRAFTING_FILTERS 的配方名列表懒加载为哈希表，避免每次整理线性遍历
+local craft_filter_recipe_sets = {}
+local function InCraftingFilterRecipes(filter_name, prefab)
+    local set = craft_filter_recipe_sets[filter_name]
+    if set == nil then
+        set = {}
+        local filter = type(CRAFTING_FILTERS) == "table" and CRAFTING_FILTERS[filter_name] or nil
+        local recipes = type(filter) == "table" and filter.recipes or nil
+        if type(recipes) == "table" then
+            for _, v in ipairs(recipes) do
+                set[v] = true
+            end
+        end
+        craft_filter_recipe_sets[filter_name] = set
+    end
+    return set[prefab] == true
+end
+
 local ac_fns = {
     printStrSeq = function(list)
         local msg = {}
@@ -38,44 +56,19 @@ local ac_fns = {
         return false
     end,
     isCHARACTER = function(inst)
-        local recipes = CRAFTING_FILTERS.CHARACTER.recipes
-        if recipes and type(recipes) == "table" then
-            for _, v in ipairs(recipes) do
-                if inst.prefab == v then
-                    return true
-                end
-            end
-        end
-        return false
+        return InCraftingFilterRecipes("CHARACTER", inst.prefab)
     end,
     isREFINE = function(inst)
         if inst.prefab == "bearger_fur" then
             return false
         end
-        local recipes = CRAFTING_FILTERS.REFINE.recipes
-        if recipes and type(recipes) == "table" then
-            for _, v in ipairs(recipes) do
-                if inst.prefab == v then
-                    return true
-                end
-            end
-        end
-        return false
+        return InCraftingFilterRecipes("REFINE", inst.prefab)
     end,
     isRESTORATION = function(inst)
-        -- 遍历治疗制作栏
-        local recipes = CRAFTING_FILTERS.RESTORATION.recipes
-        if recipes and type(recipes) == "table" then
-            for _, v in ipairs(recipes) do
-                if inst.prefab == v then
-                    return true
-                end
-            end
-        end
         if inst.prefab == "jellybean" then
             return true
         end
-        return false
+        return InCraftingFilterRecipes("RESTORATION", inst.prefab)
     end,
     isSilkFabric = function(inst)
         if
@@ -547,11 +540,16 @@ end
 
 -- 单容器排序
 local function sortcontainer2hm(player, inst)
-    if inst and inst.components and inst.components.container ~= nil then
-        API_arrangeContainer2(inst)
-        if inst.components.equippable and inst.components.equippable:IsEquipped() then
-            API_arrangeContainer2(player)
-        end
+    if inst == nil or type(inst) ~= "table" or inst.IsValid == nil or not inst:IsValid()
+            or inst.components == nil or inst.components.container == nil then
+        return
+    end
+    if player ~= nil and inst ~= player and not inst.components.container:IsOpenedBy(player) then
+        return
+    end
+    API_arrangeContainer2(inst)
+    if inst.components.equippable and inst.components.equippable:IsEquipped() and player ~= nil then
+        API_arrangeContainer2(player)
     end
 end
 
@@ -729,9 +727,14 @@ end
 
 -- 换装按钮
 local function reskininwardrobe2hm(player, inst)
-    if inst and inst.components.wardrobe ~= nil and inst:HasTag("wardrobe") then
-        BufferedAction(player, inst, ACTIONS.CHANGEIN):Do()
+    if inst == nil or type(inst) ~= "table" or inst.IsValid == nil or not inst:IsValid()
+            or inst.components == nil or inst.components.wardrobe == nil or not inst:HasTag("wardrobe") then
+        return
     end
+    if player == nil or not player:IsNear(inst, 12) then
+        return
+    end
+    BufferedAction(player, inst, ACTIONS.CHANGEIN):Do()
 end
 
 AddModRPCHandler("MOD_HARDMODE", "reskininwardrobe2hm", reskininwardrobe2hm)
@@ -943,7 +946,8 @@ local function addbuttoninfoforcontainerparams(prefab, container)
     container and not container.usespecificslotsforitems and container.acceptsstacks ~= false and container.widget and
             container.widget.slotpos and
             #container.widget.slotpos > 5 and
-            not container.widget.buttoninfo
+            not container.widget.buttoninfo and
+            not container.widget.sortbtninfo2hm
     then
         local finalslotpos = container.widget.slotpos[#container.widget.slotpos]
         local endslotpos = container.widget.slotpos[#container.widget.slotpos - 1]
@@ -1016,7 +1020,7 @@ end
 
 local old_wsetup = containers.widgetsetup
 function containers.widgetsetup(container, prefab, data, ...)
-    result = old_wsetup(container, prefab, data, ...)
+    local result = old_wsetup(container, prefab, data, ...)
     addbuttoninfoforcontainerparams(prefab, container)
     return result
 end
@@ -1067,11 +1071,11 @@ AddClassPostConstruct(
                 if do_integrated_backpack and self.bottomrow and overflow and overflow.inst then
                     local widget = overflow:GetWidget()
                     local num = overflow:GetNumSlots()
-                    if self.backpackinv and self.backpackinv[num] and not widget.buttoninfo and widget.sortbtninfo2hm and
+                    if widget ~= nil and self.backpackinv and self.backpackinv[num] and not widget.buttoninfo and widget.sortbtninfo2hm and
                             widget.multisortbtninfo2hm and
                             widget.collectbtninfo2hm then
                         local showguide = GetModConfigData("SHOWGUIDE", true) or 0
-                        if showguide then
+                        if showguide ~= 0 then
                             --local tmp_num = ((num / 2 + 7) < num) and (num / 2 + 7) or num
                             local pos = self.backpackinv[num]:GetPosition()
                             addbutton(
@@ -1084,7 +1088,7 @@ AddClassPostConstruct(
                                     Vector3(600, pos.y, pos.z)
                             )
                         else
-                            local pos = self.backpackinv[1]:GetPosition()
+                            local pos = (self.backpackinv[1] or self.backpackinv[num]):GetPosition()
                             addbutton(
                                     self.bottomrow,
                                     overflow.inst,
@@ -1133,8 +1137,13 @@ AddClassPostConstruct(
             local oldOpen = self.Open
             self.Open = function(self, container, doer, ...)
                 local result = oldOpen(self, container, doer, ...)
-                local widget = container.replica.container:GetWidget()
-                if not self.button and not widget.buttoninfo and widget.sortbtninfo2hm and widget.collectbtninfo2hm then
+                local replica = container ~= nil and container.replica ~= nil and container.replica.container or nil
+                local widget = replica ~= nil and replica:GetWidget() or nil
+                if widget ~= nil and not self.button and not widget.buttoninfo and widget.sortbtninfo2hm and widget.collectbtninfo2hm then
+                    if self.sortbutton2hm ~= nil then
+                        self.sortbutton2hm:Kill()
+                        self.sortbutton2hm = nil
+                    end
                     -- 整理
                     addbutton(self, container, doer, "sortbutton2hm", widget.sortbtninfo2hm)
                 end

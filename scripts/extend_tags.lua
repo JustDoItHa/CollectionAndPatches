@@ -69,10 +69,17 @@ local diverted_tags = {}
 local function UpdateTag(inst)
     inst[KEY .. "_tagUpdateTask"] = nil
     local data = inst[KEY .. "_tagData"]
+    if data == nil then
+        return
+    end
     if next(data.cache) then
         -- print("推送", inst, json.encode(data.cache))
         data.tag_dirty:set(json.encode(data.cache)) --先不判断长度，如果长度溢出了再做缓冲处理
         data.cache = {}
+    end
+    if data.disablesleep then
+        data.disablesleep = nil
+        inst.entity:SetCanSleep(true)
     end
 end
 
@@ -96,6 +103,10 @@ local function TagNeedUpdate(inst)
         --如果该单位在休眠，则本地不会立刻调用监听回调，只会在进入加载范围后才进行，不过正常玩家用不到这一步，只有直接生成的玩家的对象才需要
         if inst:IsAsleep() then
             inst.entity:SetCanSleep(false)
+            local data = inst[KEY .. "_tagData"]
+            if data ~= nil then
+                data.disablesleep = true
+            end
         end
 
         local k = KEY .. "_tagUpdateTask"
@@ -273,7 +284,7 @@ end
 
 AddPrefabPostInit("inventoryitem_classified", function(inst)
     --新增一个网络变量来记录标签的字符串值
-    inst[KEY .. "equiprestrictedtag"] = net_string(inst.GUID, "equippable. " .. KEY .. "restrictedtag")
+    inst[KEY .. "equiprestrictedtag"] = net_string(inst.GUID, "equippable." .. KEY .. "restrictedtag")
     inst[KEY .. "deployrestrictedtag"] = net_string(inst.GUID, "deployable." .. KEY .. "restrictedtag")
 end)
 

@@ -675,10 +675,6 @@ if GetModConfigData("beta_function_switch") then
         TUNING.KYNO_BREWINGRECIPECARD_CHANCE = -1
         modimport("scripts/heap_of_food_fix.lua")
     end
-    --蓝图、草图、广告bug修复事件
-    if GetModConfigData("blueprint_error_fix_switch") then
-        modimport("scripts/blueprint_error_fix.lua")
-    end
 
     --Heap Of food 汉化
     if GetModConfigData("heap_of_food_chs_language_switch") then

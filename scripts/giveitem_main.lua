@@ -73,33 +73,38 @@ local function inventory(self)
     local OldGiveItem = self.GiveItem
     function self:GiveItem(item, slot, src_pos, drop_on_fail)
         if item == nil
-                or item.components ==nil
+                or item.components == nil
                 or item.components.inventoryitem == nil
                 or not item:IsValid() then
             print("Warning: Can't give item because it's not an inventory item.")
             return
         end
 
-        local eslot = self:IsItemEquipped(item)
-
-        if eslot then
-            self:Unequip(eslot)
-        end
-
-        local objectDestroyed = item.components.inventoryitem:OnPickup(self.inst, src_pos)
-        if objectDestroyed then
-            return
-        end
-        local result
+        -- 仅在未指定格子、未显式指定 drop_on_fail 且是玩家时，尝试放入已打开的容器
         if slot == nil and drop_on_fail == nil and self.inst:HasTag("player") then
-            result = self:TradeItem(item, slot, src_pos)
+            local dest_inst = self:FindTradeContainer(item)
+            if dest_inst ~= nil and dest_inst.components.container ~= nil then
+                -- 对照官方 Inventory:GiveItem 前置处理：避免双重 OnPickup，且补齐 RemoveFromOwner
+                local eslot = self:IsItemEquipped(item)
+                if eslot then
+                    self:Unequip(eslot)
+                end
+                local invitem = item.components.inventoryitem
+                if invitem.owner ~= nil and invitem.owner ~= self.inst then
+                    invitem:RemoveFromOwner(true)
+                end
+                local objectDestroyed = invitem:OnPickup(self.inst, src_pos)
+                if objectDestroyed then
+                    return
+                end
+                return dest_inst.components.container:GiveItem(item, slot, src_pos)
+            end
         end
-        if not result then
-            return OldGiveItem(self, item, slot, src_pos)
-        end
-        return result
+        return OldGiveItem(self, item, slot, src_pos)
     end
-    function self:TradeItem(item, slot, src_pos)
+
+    -- 只查找目标容器，不产生任何副作用（不触发 OnPickup、不移动物品）
+    function self:FindTradeContainer(item)
         if item ~= nil then
             local opencontainers = self.opencontainers
             if next(opencontainers) == nil then
@@ -119,10 +124,9 @@ local function inventory(self)
             dest_inst = FindBestContainer(self, item, opencontainers, exclude_containers)
             opencontainers[self.inst] = nil
             if dest_inst and dest_inst ~= self.inst and dest_inst ~= backpack then
-                return dest_inst.components.container:GiveItem(item, slot, src_pos)
+                return dest_inst
             end
         end
-        return false
     end
 end
 AddComponentPostInit("inventory", inventory)

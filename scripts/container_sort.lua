@@ -234,7 +234,7 @@ local function perishable_table_fn(items)
     local item_1 = {}
     for i = #items, 1, -1 do
         local v = items[i]
-        if v.components.perishable and not v:HasTag("_equippable") then
+        if v.components.perishable ~= nil and v.components.equippable == nil then
             table.insert(perishable_table, v)
             -- table.remove(items, i)
         else
@@ -258,7 +258,7 @@ local function equippable_table_fn(items)
     local item_2 = {}
     for i = #items, 1, -1 do
         local v = items[i]
-        if v:HasTag("_equippable") then
+        if v.components.equippable ~= nil then
             if v.components.equippable.equipslot and v.components.equippable.equipslot == "hands" then
                 table.insert(hand_table, v)
             elseif v.components.equippable.equipslot and v.components.equippable.equipslot == "body" then
@@ -390,9 +390,14 @@ end
 -- end
 
 AddModRPCHandler("CAP_BUTTON", "containers", function(player, inst)
-    if inst then
-        slotsSort(inst)
+    if type(inst) ~= "table" or inst.IsValid == nil or not inst:IsValid()
+            or inst.components == nil or inst.components.container == nil then
+        return
     end
+    if player == nil or (inst ~= player and not inst.components.container:IsOpenedBy(player)) then
+        return
+    end
+    slotsSort(inst)
 end)
 
 local add_container_table = {
@@ -436,61 +441,76 @@ AddClassPostConstruct("widgets/containerwidget", function(self, owner)
             old_Open(self, container, doer, ...)
         end
 
+        if container == nil or container.replica == nil or container.replica.container == nil then
+            return
+        end
+
         if add_container_table[container.prefab] then
 
-            local slotpos = container.replica.container.widget.slotpos
-            local x = { min = nil, max = nil }
-            local y
-            for k, v in pairs(slotpos) do
-                if y == nil then
-                    y = v.y
-                else
-                    y = math.max(y, v.y)
-                end
+            local containerwidget = container.replica.container.widget
+            local slotpos = containerwidget ~= nil and containerwidget.slotpos or nil
+            if slotpos ~= nil then
+                local x = { min = nil, max = nil }
+                local y
+                for k, v in pairs(slotpos) do
+                    if y == nil then
+                        y = v.y
+                    else
+                        y = math.max(y, v.y)
+                    end
 
-                if x.min == nil then
-                    x.min = v.x
-                    x.max = v.x
-                else
-                    x.min = math.min(x.min, v.x)
-                    x.max = math.max(x.min, v.x)
-                end
-            end
-            y = y + 67
-            local pos = Vector3((x.min + x.max) / 2, y, 0)
-
-            if doer ~= nil and doer.components.playeractionpicker ~= nil then
-                doer.components.playeractionpicker:RegisterContainer(container)
-            end
-
-            self.cap_sort = self:AddChild(ImageButton("images/ui.xml", "button_small.tex", "button_small_over.tex", "button_small_disabled.tex", nil, nil, { 1, 1 }, { 0, 0 }))
-            self.cap_sort.image:SetScale(1.07)
-            self.cap_sort.text:SetPosition(2, -2)
-            self.cap_sort:SetPosition(pos)
-            self.cap_sort:SetText("整理")
-
-            self.cap_sort:SetOnClick(function()
-                if doer ~= nil then
-                    if doer:HasTag("busy") then
-                        --Ignore button click when doer is busy
-                        return
-                    elseif doer.components.playercontroller ~= nil then
-                        local iscontrolsenabled, ishudblocking = doer.components.playercontroller:IsEnabled()
-                        if not (iscontrolsenabled or ishudblocking) then
-                            --Ignore button click when controls are disabled
-                            --but not just because of the HUD blocking input
-                            return
-                        end
+                    if x.min == nil then
+                        x.min = v.x
+                        x.max = v.x
+                    else
+                        x.min = math.min(x.min, v.x)
+                        x.max = math.max(x.max, v.x)
                     end
                 end
-                slotsSortFn(container, doer)
-            end)
+                if y ~= nil and x.min ~= nil then
+                    y = y + 67
+                    local pos = Vector3((x.min + x.max) / 2, y, 0)
 
-            self.cap_sort:SetFont(BUTTONFONT)
-            self.cap_sort:SetDisabledFont(BUTTONFONT)
-            self.cap_sort:SetTextSize(33)
-            self.cap_sort.text:SetVAlign(ANCHOR_MIDDLE)
-            self.cap_sort.text:SetColour(0, 0, 0, 1)
+                    if doer ~= nil and doer.components.playeractionpicker ~= nil then
+                        doer.components.playeractionpicker:RegisterContainer(container)
+                    end
+
+                    -- 重复 Open 时清理旧按钮，避免残留
+                    if self.cap_sort ~= nil then
+                        self.cap_sort:Kill()
+                        self.cap_sort = nil
+                    end
+
+                    self.cap_sort = self:AddChild(ImageButton("images/ui.xml", "button_small.tex", "button_small_over.tex", "button_small_disabled.tex", nil, nil, { 1, 1 }, { 0, 0 }))
+                    self.cap_sort.image:SetScale(1.07)
+                    self.cap_sort.text:SetPosition(2, -2)
+                    self.cap_sort:SetPosition(pos)
+                    self.cap_sort:SetText("整理")
+
+                    self.cap_sort:SetOnClick(function()
+                        if doer ~= nil then
+                            if doer:HasTag("busy") then
+                                --Ignore button click when doer is busy
+                                return
+                            elseif doer.components.playercontroller ~= nil then
+                                local iscontrolsenabled, ishudblocking = doer.components.playercontroller:IsEnabled()
+                                if not (iscontrolsenabled or ishudblocking) then
+                                    --Ignore button click when controls are disabled
+                                    --but not just because of the HUD blocking input
+                                    return
+                                end
+                            end
+                        end
+                        slotsSortFn(container, doer)
+                    end)
+
+                    self.cap_sort:SetFont(BUTTONFONT)
+                    self.cap_sort:SetDisabledFont(BUTTONFONT)
+                    self.cap_sort:SetTextSize(33)
+                    self.cap_sort.text:SetVAlign(ANCHOR_MIDDLE)
+                    self.cap_sort.text:SetColour(0, 0, 0, 1)
+                end
+            end
 
             -- if widget.buttoninfo.validfn ~= nil then
             --     if widget.buttoninfo.validfn(container) then
