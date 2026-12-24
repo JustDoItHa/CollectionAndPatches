@@ -1,1 +1,5 @@
 /.idea/
+
+# AI 临时解包/校验文件，禁止入库
+.qoder_dst/
+.qoder_*.ps1
