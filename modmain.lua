@@ -391,8 +391,8 @@ if GetModConfigData("mod_change_part_switch") then
     modimport("scripts/mod_change_part_main.lua")
 end
 
---Show Me 信息显示
-if GetModConfigData("show_me_switch") then
+--Show Me 信息显示（启用 Info Panel 信息面板时停用，避免两个悬停信息面板同时生效）
+if GetModConfigData("show_me_switch") and (not GetModConfigData("ipdst_switch")) then
     modimport("modules/show_me/main.lua")
 end
 

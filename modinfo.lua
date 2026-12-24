@@ -1824,7 +1824,7 @@ configuration_options[#configuration_options + 1] = AddConfigOption("shirenhua",
           { description = "15格", data = 15, hover = "添加可打开的15格容器容量" },
           { description = "20格", data = 20, hover = "添加可打开的20格容器容量(当人为放入位置在15格后的物品关闭时将掉落下来)" }, }, false)
 
----Show Me 信息显示(合并自 Show Me (New) 模组)
+---Show Me 信息显示
 local function ShowMeSkipSpace(label, client_config)
     return { name = "", label = label, hover = "", options = { { description = "", data = false }, }, default = false, client = client_config }
 end
@@ -1832,7 +1832,7 @@ end
 local showme_forbid_hover = "客户端选中时隐藏个人提示，服务器选中时停止向所有玩家发送该信息"
 
 configuration_options[#configuration_options + 1] = AddOptionHeader("Show Me 信息显示")
-configuration_options[#configuration_options + 1] = AddOption("show_me_switch", "总开关", "是否开启Show Me信息显示", false)
+configuration_options[#configuration_options + 1] = AddOption("show_me_switch", "总开关", "是否开启Show Me信息显示（启用 Info Panel 信息面板时自动停用）", false)
 
 -- Show Me 实时配置项：AddConfigOption 生成后附加 live_config = true
 local function ShowMeConfigOption(name, label, hover, options, default, client)
@@ -1874,7 +1874,7 @@ do
     local ipdst_group_note = "（仅内容预设为「自定义」时生效）"
 
     configuration_options[#configuration_options + 1] = AddOptionHeader("Info Panel 信息面板(合并自 Info Panel DST)")
-    configuration_options[#configuration_options + 1] = AddOption("ipdst_switch", "总开关", "是否开启 Info Panel 信息面板（如果同时启用独立的 Info Panel DST 模组，内置版本会自动跳过）", false)
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_switch", "总开关", "是否开启 Info Panel 信息面板（如果同时启用独立的 Info Panel DST 模组，内置版本会自动跳过；启用后 Show Me 信息显示自动停用）", false)
 
     configuration_options[#configuration_options + 1] = AddOptionHeader("面板样式")
     configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_font", "字体", "数字看不清或不齐就换一个",
