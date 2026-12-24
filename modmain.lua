@@ -500,6 +500,21 @@ if GetModConfigData("random_blueprint_drop") then
     modimport("scripts/random_blueprint_drop_main.lua")
 end
 
+--小猫包/猫咪包（从 master 分支 bigbag 模块提取的独立版本）
+if GetModConfigData("catback_switch") then
+    --prefab 内沿用 master 的 TUNING.ROOMCAR_BIGBAG_* 命名，这里由 catback_* 配置项映射
+    TUNING.ROOMCAR_BIGBAG_LANG = GetModConfigData("catback_lang")
+    TUNING.ROOMCAR_BIGBAG_RECIPE = GetModConfigData("catback_recipe")
+    TUNING.ROOMCAR_BIGBAG_FRESH = GetModConfigData("catback_fresh")
+    TUNING.ROOMCAR_BIGBAG_STACK = GetModConfigData("catback_stack")
+    TUNING.ROOMCAR_BIGBAG_WATER = GetModConfigData("catback_water")
+    TUNING.ROOMCAR_BIGBAG_KEEPFRESH = GetModConfigData("catback_keepfresh")
+    TUNING.CATBACK_BIGBAGSIZE = GetModConfigData("catbigbag_size")
+    TUNING.CATBACK_TO_CATBIGBAG = GetModConfigData("catback_to_catbigbag")
+    TUNING.CANT_PACK_ITEMS.catbigbag = true --猫咪包禁止打包
+    modimport("scripts/catback_main.lua")
+end
+
 --强力清理
 if GetModConfigData("strong_leaner_switch") then
     modimport("modules/strongclean/main.lua")
@@ -716,6 +731,13 @@ modimport("scripts/items_recipe_modification.lua")
 
 ---皮肤加载
 modimport("scripts/skin/cap_skin_load.lua")
+
+--小猫包默认外观为 catbackym：覆盖 cap_skin_load 注册的默认数据，切回默认皮肤时恢复 catbackym
+if GetModConfigData("catback_switch") then
+    MakeItemSkinDefaultData("catback",
+            { atlas = "images/inventoryimages/catbackym.xml", image = "catbackym" },
+            { bank = "catbackym", build = "catbackym", anim = "idle", animloop = false })
+end
 
 ----处理下重复加组件的问题 不知道放哪里 先写这里
 AddGlobalClassPostConstruct("entityscript", "EntityScript", function(self)

@@ -5,7 +5,7 @@ description = [[
 ---- 本mod是众多mod贡献者的合集和修正,仅用于自用,不推荐订阅,
 
 author = "EL"
-version = "1.0.7.0"
+version = "1.0.8.0"
 
 name = "CAP-Lite"
 icon = "modicon.tex"
@@ -1459,6 +1459,32 @@ configuration_options[#configuration_options + 1] = AddOption("blackstaff_make",
 configuration_options[#configuration_options + 1] = AddOption("baka_lamp", "霓庭灯、虹庭灯", "是否允许制作霓庭灯、虹庭灯\n永亮光源", false)
 configuration_options[#configuration_options + 1] = AddOption("rabbit_house", "兔子喷泉", "是否允许建造兔子喷泉\n漂亮建筑", false)
 configuration_options[#configuration_options + 1] = AddOption("venus_icebox_switches", "萝卜冰箱", "是否允许建造萝卜冰箱\n前4格永久保鲜", false)
+
+---小猫包/猫咪包
+configuration_options[#configuration_options + 1] = AddOptionHeader("小猫包/猫咪包")
+configuration_options[#configuration_options + 1] = AddOption("catback_switch", "总开关", "小猫包(catback)与猫咪包(catbigbag)\n可装备的保鲜背包：装备时恒温、照明、98%减伤、1.5倍移速、回san，夏冬自适应保温(小猫包4800/猫咪包500)\n小猫包14格，猫咪包容量可配置；支持9款皮肤与月圆祝福彩蛋\n关闭后以下选项全部不生效", false)
+configuration_options[#configuration_options + 1] = AddOption("catback_can_craft", "允许制作", "开启后可在容器制作栏制作小猫包/猫咪包（材料昂贵，含四季Boss材料）\n关闭后仅可通过风滚草获取", true)
+configuration_options[#configuration_options + 1] = AddConfigOption("catback_recipe", "制作科技门槛", "只影响解锁科技，材料固定不变", {
+    { description = "无需科技", data = 1 },
+    { description = "科学机器(一本)", data = 2 },
+    { description = "炼金引擎(二本)", data = 3 },
+    { description = "灵子分解器(魔法一本)", data = 4 },
+    { description = "暗影操控器(魔法二本)", data = 5 }, }, 5)
+configuration_options[#configuration_options + 1] = AddConfigOption("catbigbag_size", "猫咪包容量", "猫咪包容器格子数（小猫包固定14格）", {
+    { description = "24格(3列x8行)", data = 1 },
+    { description = "32格(4列x8行)", data = 2 },
+    { description = "48格(6列x8行)", data = 3 },
+    { description = "64格(8列x8行)", data = 4 }, }, 2)
+configuration_options[#configuration_options + 1] = AddOption("catback_to_catbigbag", "小猫包兑换猫咪包", "2个小猫包可合成1个猫咪包（魔法二本科技）", false)
+configuration_options[#configuration_options + 1] = AddOption("catback_fresh", "放入回满耐久/新鲜度", "物品放入包内时回满新鲜度、耐久、燃料、护甲\n暖石自动调温（冬天加热/夏天降温）", false)
+configuration_options[#configuration_options + 1] = AddOption("catback_stack", "放入补满堆叠", "可堆叠物品放入包内时直接补满堆叠", false)
+configuration_options[#configuration_options + 1] = AddOption("catback_keepfresh", "包内永久保鲜", "添加 keepfresh 标签与 preserver 组件，包内食物永不腐坏", false)
+configuration_options[#configuration_options + 1] = AddOption("catback_fresh_resist", "包内免疫特殊腐坏", "拦截腐坏扣减，包内食物同样免疫蘑菇云等特殊腐坏来源\n与上一项叠加可覆盖全部腐坏场景", false)
+configuration_options[#configuration_options + 1] = AddOption("catback_water", "装备防水", "装备时获得雨伞标签，配合防水组件100%防水", false)
+configuration_options[#configuration_options + 1] = AddConfigOption("catback_lang", "物品名称语言", "仅影响本模块物品名称/描述/配方文案", {
+    { description = "English", data = 0 },
+    { description = "简体中文", data = 1 }, }, 1)
+configuration_options[#configuration_options + 1] = AddOption("catback_tumbleweed_drop", "风滚草掉落小猫包", "需同时开启「趣味风滚草」相关配置且安装 Interesting Tumbleweed 模组\n掉率/倍率沿用风滚草掉落率、风滚草倍率、合集物品倍率配置", true)
 
 ---填海造陆道具
 configuration_options[#configuration_options + 1] = AddOptionHeader("填海造陆道具")
