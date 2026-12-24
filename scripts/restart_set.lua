@@ -1,8 +1,7 @@
--- 使用的mod名称：重生中文版
--- mod链接：https://steamcommunity.com/sharedfiles/filedetails/?id=2771698903
--- mod更新时间：2022.03.04 上午 12:15
--- mod作者：rebrat
--- 更改范围：去除部分设置
+-- 使用的mod名称：重生中文版 + 死亡复活按钮（合并为一个模块）
+-- 重生中文版链接：https://steamcommunity.com/sharedfiles/filedetails/?id=2771698903
+-- 死亡复活按钮链接：https://steamcommunity.com/sharedfiles/filedetails/?id=2753774601
+-- 修改范围：去除部分设置；合并复活指令(#复活)与复活按钮(立即复活)功能，共用开关、冷却、复活血量与血量上限惩罚
 
 --全局变量
 GLOBAL.setmetatable(
@@ -14,9 +13,9 @@ GLOBAL.setmetatable(
 
 local _G = GLOBAL
 local TheNet = _G.TheNet
-if not (TheNet and TheNet:GetIsServer()) then return end
 local STRINGS = _G.STRINGS
 
+local MODNAME = "modmain"
 
 local function GetModData(name, default)
     local config = GetModConfigData(name)
@@ -29,7 +28,7 @@ end
 local ignoring_admin = true
 -- 重生MOD_RESTART_ALLOW_RESTART
 local allow_restart = GetModData("MOD_RESTART_ALLOW_RESTART", true)
--- 复活MOD_RESTART_ALLOW_RESURRECT
+-- 复活(#复活指令与立即复活按钮共用)MOD_RESTART_ALLOW_RESURRECT
 local allow_resurrect = GetModData("MOD_RESTART_ALLOW_RESURRECT", true)
 -- 自杀MOD_RESTART_ALLOW_KILL
 local allow_kill = GetModData("MOD_RESTART_ALLOW_KILL", true)
@@ -42,6 +41,9 @@ local force_drop_mode = GetModData("MOD_RESTART_FORCE_DROP_MODE", 0)
 local map_save = GetModData("MOD_RESTART_MAP_SAVE", 2)
 local resurrect_health = GetModData("MOD_RESTART_RESURRECT_HEALTH", 0)
 local trigger_mode = GetModData("MOD_RESTART_TRIGGER_MODE", 1)
+-- 复活按钮
+local health_penalty = GetModData("Health_Penalty", 0)
+local button_ui = GetModData("UI", "center_offset_down")
 -- 帮助信息MOD_RESTART_WELCOME_TIPS
 local restart_welcome_tips = true
 -- 帮助信息时间MOD_RESTART_WELCOME_TIPS_TIME
@@ -56,7 +58,7 @@ local MY_STRINGS = {
     allow_msg = {
         "#重生 (冷却: %d 秒, 重生换角色)",
         "##重生 (冷却: %d 秒, 重生并掉落物品)",
-        "#复活 (冷却: %d 秒, 角色复活)",
+        "#复活 / 立即复活按钮 (冷却: %d 秒, 角色复活)",
         "#自杀 (冷却: %d 秒, 角色自杀)",
     },
     force_drop_msg = {
@@ -77,6 +79,10 @@ local MY_STRINGS = {
     restart = "重生",
     resurrect = "复活",
     kill = "自杀",
+    resurrect_from = "复活",
+    kill_from = "自杀",
+    resurrect_button = "立即复活",
+    ghost_resurrect_tips = "死亡后可点击屏幕上的「立即复活」按钮复活",
 }
 
 local MSG_CHOOSE = {
@@ -87,28 +93,6 @@ local MSG_CHOOSE = {
 }
 
 local welcome_tips = MY_STRINGS.welcome_msg[1]
-
-do
-    AddPrefabPostInit("world", function(inst)
-        
-        welcome_tips = MY_STRINGS.welcome_msg[trigger_mode]
-        local cd_list = { cd_restart, cd_restart, cd_resurrect, cd_kill }
-        local allow_list = { allow_restart, allow_restart, allow_resurrect, allow_kill }
-        for i = 1, #cd_list do
-            MY_STRINGS.allow_msg[i] = string.format(MY_STRINGS.allow_msg[i], cd_list[i])
-            if allow_list[i] then welcome_tips = welcome_tips .. "\n" .. MY_STRINGS.allow_msg[i] end
-        end
-        if cd_bonus >= 0 then
-            if cd_max > 0 then
-                MY_STRINGS.cd_max_msg[2] = string.format(MY_STRINGS.cd_max_msg[2], cd_max / 60)
-            end
-            local cd_max_msg = cd_max == 0 and MY_STRINGS.cd_max_msg[1] or MY_STRINGS.cd_max_msg[2]
-            welcome_tips = welcome_tips .. "\n" .. string.format(MY_STRINGS.cd_bonus_msg, cd_bonus * 100, cd_max_msg)
-        end
-        welcome_tips = welcome_tips .. "\n" .. MY_STRINGS.map_save_msg[map_save]
-        if force_drop_mode > 0 then welcome_tips = welcome_tips .. "\n" .. MY_STRINGS.force_drop_msg[force_drop_mode] end
-    end)
-end
 
 -- Get Player var userid
 local function GetPlayerById(playerid)
@@ -132,6 +116,11 @@ local function IsDied(player)
     if player and player:HasTag("player") and player:HasTag("playerghost") then
         return true
     end
+end
+
+-- 房主和管理员不受冷却时间限制
+local function IsIgnoringCD(player)
+    return ignoring_admin and player.Network and TheNet:GetIsServerAdmin() and player.Network:IsServerAdmin()
 end
 
 -- List Manage Function
@@ -219,31 +208,79 @@ local function DodeSpawn(player)
     end
 end
 
-local function ResurrectSpawn(player)
-    if allow_resurrect and player and player:IsValid() and IsDied(player) then
-        if _G.TheWorld.ismastersim then
-            local cd_record = restartlist[player.userid]
-            if cd_resurrect ~= 0 then
-                cd_record.resurrect = player.components.age:GetAge()
-            end
-            cd_record.resurrect_count = cd_record.resurrect_count + 1
-            _G.ExecuteConsoleCommand('local player = UserToPlayer("'..player.userid..'") player:PushEvent("respawnfromghost")')
-            --player:PushEvent("respawnfromghost")
-            player.rezsource = MY_STRINGS.resurrect_from
-            if resurrect_health > 0 then
-                local health = resurrect_health
-                if health == 1 then
-                    health = 100 - cd_record.resurrect_count * 5
-                    health = math.max(40, health)
-                elseif health == 2 then
-                    health = math.random(10, 100)
-                else
-                    health = math.max(10, health)
-                end
-                player.components.health:SetCurrentHealth(player.components.health.maxhealth * health * 0.01)
-            end
+-- 复活指令(#复活)与复活按钮(立即复活)共用的复活效果
+local function DoResurrect(player)
+    if not (allow_resurrect and player and player:IsValid() and IsDied(player)) then
+        return
+    end
+    if not _G.TheWorld.ismastersim then
+        return
+    end
+
+    local cd_record = restartlist[player.userid]
+    if cd_record == nil then
+        ListInsert(player)
+        cd_record = restartlist[player.userid]
+        if cd_record == nil then
+            return
         end
     end
+
+    if cd_resurrect ~= 0 then
+        cd_record.resurrect = player.components.age:GetAge()
+    end
+    cd_record.resurrect_count = cd_record.resurrect_count + 1
+
+    player.rezsource = MY_STRINGS.resurrect_from
+    player:PushEvent("respawnfromghost")
+
+    -- 血量上限惩罚（俗称黑血）
+    if health_penalty > 0 and player.components.health then
+        local health = player.components.health
+        local new_penalty = health.penalty + health_penalty
+        if new_penalty > 0.75 then
+            new_penalty = 0.75
+        end
+        health.penalty = new_penalty
+        health:ForceUpdateHUD(false)
+    end
+
+    -- 复活血量
+    if resurrect_health > 0 and player.components.health then
+        local health = resurrect_health
+        if health == 1 then
+            health = 100 - cd_record.resurrect_count * 5
+            health = math.max(40, health)
+        elseif health == 2 then
+            health = math.random(10, 100)
+        else
+            health = math.max(10, health)
+        end
+        player.components.health:SetCurrentHealth(player.components.health.maxhealth * health * 0.01)
+    end
+end
+
+-- 尝试复活：统一处理状态检查、冷却判断与效果应用
+local function TryResurrect(player)
+    if not (player and player:IsValid()) then
+        return
+    end
+    if not allow_resurrect or not IsDied(player) then
+        return
+    end
+
+    local cd = GetCD(player, 3)
+    if cd > 0 and not IsIgnoringCD(player) then
+        local msg = string.format(MY_STRINGS.warning, MY_STRINGS.resurrect, math.ceil(cd))
+        player:DoTaskInTime(0.5, function()
+            if player:IsValid() and player.components.talker then
+                player.components.talker:Say(player:GetDisplayName() .. ", " .. msg)
+            end
+        end)
+        return
+    end
+
+    DoResurrect(player)
 end
 
 local function KillSpawn(player)
@@ -281,6 +318,130 @@ local function DeathRemove(player)
             end
         end
     end
+end
+
+--[[ 客户端 RPC：显示/隐藏复活按钮 ]]
+AddClientModRPCHandler(MODNAME, "ms_becameghost", function(inst)
+    -- 玩家已经死亡，显示复活按钮
+    if inst and inst.HUD and inst.HUD.reborn_button then
+        inst.HUD.reborn_button:Show()
+    end
+end)
+AddClientModRPCHandler(MODNAME, "respawnfromghost", function(inst)
+    -- 玩家已经复活，隐藏复活按钮
+    if inst and inst.HUD and inst.HUD.reborn_button then
+        inst.HUD.reborn_button:Hide()
+    end
+end)
+
+--[[ 服务端 RPC：点击复活按钮 ]]
+AddModRPCHandler(MODNAME, "reborn", function(inst)
+    TryResurrect(inst)
+end)
+
+--[[ 复活按钮（客户端 UI）]]
+if allow_resurrect then
+    local TEMPLATES = require "widgets/redux/templates"
+    AddClassPostConstruct("screens/playerhud", function(self)
+        local old_CreateOverlays = self.CreateOverlays
+        function self:CreateOverlays(owner)
+            old_CreateOverlays(self, owner)
+            local size = {100, 50}
+            self.reborn_button = self:AddChild(
+                TEMPLATES.StandardButton(
+                    function()
+                        SendModRPCToServer(MOD_RPC[MODNAME]["reborn"])
+                    end,
+                    MY_STRINGS.resurrect_button,
+                    size
+                )
+            )
+            --设置按钮的位置和缩放
+            --vertical 原点y坐标位置，0中、1上、2下
+            --horizontal 原点x坐标位置，0中、1左、2右
+            if button_ui == "center" then --中心点
+                self.reborn_button:SetVAnchor(0)
+                self.reborn_button:SetHAnchor(0)
+            elseif button_ui == "center_offset_down" then --中心偏下
+                self.reborn_button:SetVAnchor(0)
+                self.reborn_button:SetHAnchor(0)
+                self.reborn_button:SetPosition(0, -100, 0)
+            elseif button_ui == "right_above" then --正上方
+                self.reborn_button:SetVAnchor(1)
+                self.reborn_button:SetHAnchor(0)
+                self.reborn_button:SetPosition(0, -100, 0)
+            elseif button_ui == "upper_left" then --左上角
+                self.reborn_button:SetVAnchor(1)
+                self.reborn_button:SetHAnchor(1)
+                self.reborn_button:SetPosition(100, -100, 0)
+            elseif button_ui == "lower_left" then --左下角
+                self.reborn_button:SetVAnchor(2)
+                self.reborn_button:SetHAnchor(1)
+                self.reborn_button:SetPosition(100, 100, 0)
+            else --保证安全性
+                self.reborn_button:SetVAnchor(0)
+                self.reborn_button:SetHAnchor(0)
+            end
+
+            self.reborn_button:SetScaleMode(SCALEMODE_PROPORTIONAL)
+            self.reborn_button:SetMaxPropUpscale(MAX_HUD_SCALE)
+
+            --重载游戏时显示UI需要等待prefab全部初始化完成
+            self.owner:DoTaskInTime(0, function(inst)
+                if self.owner:HasTag("playerghost") then --判断玩家有没有阿飘标签（playerghost）
+                    self.reborn_button:Show() --显示
+                else
+                    self.reborn_button:Hide() --隐藏
+                end
+            end)
+        end
+    end)
+end
+
+-- 以下为服务端逻辑
+if not (TheNet and TheNet:GetIsServer()) then return end
+
+do
+    AddPrefabPostInit("world", function(inst)
+        welcome_tips = MY_STRINGS.welcome_msg[trigger_mode]
+        local cd_list = { cd_restart, cd_restart, cd_resurrect, cd_kill }
+        local allow_list = { allow_restart, allow_restart, allow_resurrect, allow_kill }
+        for i = 1, #cd_list do
+            MY_STRINGS.allow_msg[i] = string.format(MY_STRINGS.allow_msg[i], cd_list[i])
+            if allow_list[i] then welcome_tips = welcome_tips .. "\n" .. MY_STRINGS.allow_msg[i] end
+        end
+        if allow_resurrect then
+            welcome_tips = welcome_tips .. "\n" .. MY_STRINGS.ghost_resurrect_tips
+        end
+        if cd_bonus >= 0 then
+            if cd_max > 0 then
+                MY_STRINGS.cd_max_msg[2] = string.format(MY_STRINGS.cd_max_msg[2], cd_max / 60)
+            end
+            local cd_max_msg = cd_max == 0 and MY_STRINGS.cd_max_msg[1] or MY_STRINGS.cd_max_msg[2]
+            welcome_tips = welcome_tips .. "\n" .. string.format(MY_STRINGS.cd_bonus_msg, cd_bonus * 100, cd_max_msg)
+        end
+        welcome_tips = welcome_tips .. "\n" .. MY_STRINGS.map_save_msg[map_save]
+        if force_drop_mode > 0 then welcome_tips = welcome_tips .. "\n" .. MY_STRINGS.force_drop_msg[force_drop_mode] end
+    end)
+end
+
+-- 玩家死亡/复活时通知客户端显示/隐藏复活按钮
+if true then
+    local ms_becameghost_fn = function(inst, data)
+        SendModRPCToClient(CLIENT_MOD_RPC[MODNAME]["ms_becameghost"], inst.userid, inst)
+    end
+    local respawnfromghost_fn = function(inst, data)
+        SendModRPCToClient(CLIENT_MOD_RPC[MODNAME]["respawnfromghost"], inst.userid, inst)
+    end
+    local AddPlayer_allplayers = function(inst)
+        if not TheWorld.ismastersim then
+            return inst
+        end
+        inst:ListenForEvent("ms_becameghost", ms_becameghost_fn) --监听玩家死亡
+        inst:ListenForEvent("respawnfromghost", respawnfromghost_fn) --监听玩家复活
+        return inst
+    end
+    AddPlayerPostInit(AddPlayer_allplayers)
 end
 
 -- Remove restart
@@ -354,22 +515,27 @@ _G.Networking_Say = function(guid, userid, name, prefab, message, colour, whispe
             local player = GetPlayerById(userid)
             if player then
 
+                if choose == 3 then
+                    -- #复活 指令与立即复活按钮共用同一套复活逻辑
+                    TryResurrect(player)
+                    return
+                end
+
                 local cd = GetCD(player, choose)
                 if cd > 0 then
-                    if not (ignoring_admin and TheNet:GetIsServerAdmin() and player.components and player.Network:IsServerAdmin()) then
-                        local warning = choose == 3 and MY_STRINGS.resurrect or
-                                (choose == 4 and MY_STRINGS.kill or MY_STRINGS.restart)
-                        local msg = string.format(MY_STRINGS.warning, warning, cd)
+                    if not IsIgnoringCD(player) then
+                        local warning = choose == 4 and MY_STRINGS.kill or MY_STRINGS.restart
+                        local msg = string.format(MY_STRINGS.warning, warning, math.ceil(cd))
                         player:DoTaskInTime(0.5, function()
-                            if player.components.talker then player.components.talker:Say(player:GetDisplayName() .. ", " .. msg) end
+                            if player:IsValid() and player.components.talker then
+                                player.components.talker:Say(player:GetDisplayName() .. ", " .. msg)
+                            end
                         end)
                         return
                     end
                 end
 
-                if choose == 3 then
-                    player:DoTaskInTime(1, ResurrectSpawn)
-                elseif choose == 4 then
+                if choose == 4 then
                     player:DoTaskInTime(1, KillSpawn)
                 elseif choose <= 2 then
 

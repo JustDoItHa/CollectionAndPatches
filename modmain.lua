@@ -287,12 +287,7 @@ if GetModConfigData("fast_travel") == true then
     modimport("scripts/fast_travel.lua")
 end
 
--- 死亡复活按钮
-if GetModConfigData("death_resurrection_button") == true then
-    modimport("scripts/death_resurrection_button.lua")
-end
-
---重生
+-- 死亡复活重生（复活指令与复活按钮已合并为一个模块）
 if GetModConfigData("restart_set") == true then
     modimport("scripts/restart_set.lua")
 end

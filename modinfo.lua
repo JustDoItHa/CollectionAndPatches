@@ -5,7 +5,7 @@ description = [[
 ---- 本mod是众多mod贡献者的合集和修正,仅用于自用,不推荐订阅,
 
 author = "EL"
-version = "1.0.8.0"
+version = "1.0.9.0"
 
 name = "CAP-Lite"
 icon = "modicon.tex"
@@ -535,21 +535,14 @@ configuration_options[#configuration_options + 1] = AddOption("FT_ResurrectEnabl
 configuration_options[#configuration_options + 1] = AddConfigOption("FT_Ownership", "权限修改", "所有权限制?", { { description = "启用", data = true }, { description = "不可用", data = false } }, false)
 configuration_options[#configuration_options + 1] = AddOption("FT_TextEnable", "显示木牌名字", "显示木牌名字", true)
 
----死亡复活按钮
-configuration_options[#configuration_options + 1] = AddOptionHeader("死亡复活按钮设置")
-configuration_options[#configuration_options + 1] = AddOption("death_resurrection_button", "死亡复活按钮-总开关", "设置是否开启死亡复活按钮", false)
-configuration_options[#configuration_options + 1] = AddConfigOption("CD", "设置冷却时间", "", { { description = "0分钟", hover = "无CD", data = 0 }, { description = "1分钟", hover = "游戏中一天为8分钟", data = 60 }, { description = "2分钟", hover = "游戏中一天为8分钟", data = 120 }, { description = "4分钟", hover = "游戏中一天为8分钟", data = 240 }, { description = "8分钟", hover = "游戏中一天为8分钟", data = 480 }, { description = "12分钟", hover = "游戏中一天为8分钟", data = 720 }, { description = "2天", hover = "游戏中一天为8分钟", data = 960 }, { description = "3天", hover = "游戏中一天为8分钟", data = 1440 }, { description = "4天", hover = "游戏中一天为8分钟", data = 1920 } }, 0)
-configuration_options[#configuration_options + 1] = AddConfigOption("Health_Penalty", "血量上限惩罚设置", "俗称黑血", { { description = "0%", hover = "无惩罚", data = 0 }, { description = "5%", hover = "5%", data = 0.05 }, { description = "15%", hover = "15%", data = 0.15 }, { description = "25%", hover = "25%", data = 0.25 }, { description = "35%", hover = "35%", data = 0.35 }, { description = "45%", hover = "45%", data = 0.45 }, { description = "55%", hover = "55%", data = 0.55 }, { description = "65%", hover = "65%", data = 0.65 }, { description = "75%", hover = "75%", data = 0.75 } }, 0)
-configuration_options[#configuration_options + 1] = AddConfigOption("UI", "按钮位置", "", { { description = "中心点", hover = "中心点", data = "center" }, { description = "中心偏下", hover = "中心偏下", data = "center_offset_down" }, { description = "正上方", hover = "正上方", data = "right_above" }, { description = "左上角", hover = "左上角", data = "upper_left" }, { description = "左下角", hover = "左下角", data = "lower_left" } }, "center_offset_down")
-
----死亡复活重生指令
-configuration_options[#configuration_options + 1] = AddOptionHeader("死亡复活重生指令设置")
-configuration_options[#configuration_options + 1] = AddOption("restart_set", "死亡复活重生指令-总开关", "设置是否开启重生功能", false)
-configuration_options[#configuration_options + 1] = AddOption("MOD_RESTART_ALLOW_RESTART", "重生", "", false)
-configuration_options[#configuration_options + 1] = AddOption("MOD_RESTART_ALLOW_RESURRECT", "复活", "", true)
-configuration_options[#configuration_options + 1] = AddOption("MOD_RESTART_ALLOW_KILL", "自杀", "", false)
+---死亡复活（复活指令与复活按钮合并）
+configuration_options[#configuration_options + 1] = AddOptionHeader("死亡复活设置")
+configuration_options[#configuration_options + 1] = AddOption("restart_set", "死亡复活-总开关", "设置是否开启死亡复活、重生、自杀指令与立即复活按钮", false)
+configuration_options[#configuration_options + 1] = AddOption("MOD_RESTART_ALLOW_RESTART", "重生", "允许使用 #重生(换角色) 或 ##重生(掉落物品) 指令", false)
+configuration_options[#configuration_options + 1] = AddOption("MOD_RESTART_ALLOW_RESURRECT", "复活", "允许使用 #复活 指令与立即复活按钮", true)
+configuration_options[#configuration_options + 1] = AddOption("MOD_RESTART_ALLOW_KILL", "自杀", "允许使用 #自杀 指令", false)
 configuration_options[#configuration_options + 1] = AddConfigOption("MOD_RESTART_CD_RESTART", "重生冷却(分)", "重生的冷却时间.", mod_restart_cd_options, 0)
-configuration_options[#configuration_options + 1] = AddConfigOption("MOD_RESTART_CD_RESURRECT", "复活冷却(分)", "复活的冷却时间.", mod_restart_cd_options, 0)
+configuration_options[#configuration_options + 1] = AddConfigOption("MOD_RESTART_CD_RESURRECT", "复活冷却(分)", "复活(#复活指令与立即复活按钮通用)的冷却时间.", mod_restart_cd_options, 0)
 configuration_options[#configuration_options + 1] = AddConfigOption("MOD_RESTART_CD_KILL", "自杀冷却(分)", "自杀的冷却时间.", mod_restart_cd_options, 0)
 configuration_options[#configuration_options + 1] = AddConfigOption("MOD_RESTART_CD_BONUS", "冷却调整", "冷却时间随使用次数不断增加.", { { description = "关", data = 0, hover = "固定的冷却时间" },
                                                                                                                                          { description = "10%", data = 0.1, hover = "每次使用后增加(基础值的)10%" },
@@ -576,7 +569,7 @@ configuration_options[#configuration_options + 1] = AddConfigOption("MOD_RESTART
 configuration_options[#configuration_options + 1] = AddConfigOption("MOD_RESTART_FORCE_DROP_MODE", "强制掉落道具", "重生是否强制掉落道具.", { { description = "默认", data = 0, hover = "默认" }, { description = "掉落", data = 1, hover = "重生强制掉落道具" }, { description = "不掉落", data = 2, hover = "重生强制不掉落道具" }, }, 1)
 configuration_options[#configuration_options + 1] = AddConfigOption("MOD_RESTART_MAP_SAVE", "保留地图", "使用重生指令是否保留探索过的地图.", { { description = "开启(On)", data = 1, hover = "重生将会记住地图" },
                                                                                                                                                { description = "关闭(Off)", data = 2, hover = "重生失去所有地图的记忆" }, }, 1)
-configuration_options[#configuration_options + 1] = AddConfigOption("MOD_RESTART_RESURRECT_HEALTH", "复活血量", "使用复活指令后恢复的血量.", { { description = "默认", data = 0, hover = "游戏默认\n(只剩 50 点血量)" },
+configuration_options[#configuration_options + 1] = AddConfigOption("MOD_RESTART_RESURRECT_HEALTH", "复活血量", "使用复活指令或立即复活按钮后恢复的血量.", { { description = "默认", data = 0, hover = "游戏默认\n(只剩 50 点血量)" },
                                                                                                                                                { description = "递减", data = 1, hover = "每次复活恢复的血量不断减少\n(最少为 40% 的血量)" },
                                                                                                                                                { description = "随机", data = 2, hover = "复活随机恢复血量\n(随机血量范围: 10% ~ 100%)" },
                                                                                                                                                { description = "100%", data = 100, hover = "固定恢复 100% 的血量" },
@@ -585,7 +578,9 @@ configuration_options[#configuration_options + 1] = AddConfigOption("MOD_RESTART
                                                                                                                                                { description = "70%", data = 70, hover = "固定恢复 70% 的血量" },
                                                                                                                                                { description = "60%", data = 60, hover = "固定恢复 60% 的血量" },
                                                                                                                                                { description = "50%", data = 50, hover = "固定恢复 50% 的血量" }, }, 80)
-configuration_options[#configuration_options + 1] = AddConfigOption("MOD_RESTART_TRIGGER_MODE", "触发模式", "公聊或者私聊触发指令.", { { description = "公&私聊", data = 1 }, { description = "仅公聊", data = 2 }, { description = "仅私聊", data = 3 }, }, 1)
+configuration_options[#configuration_options + 1] = AddConfigOption("Health_Penalty", "血量上限惩罚设置", "俗称黑血(复活指令与立即复活按钮通用)", { { description = "0%", hover = "无惩罚", data = 0 }, { description = "5%", hover = "5%", data = 0.05 }, { description = "15%", hover = "15%", data = 0.15 }, { description = "25%", hover = "25%", data = 0.25 }, { description = "35%", hover = "35%", data = 0.35 }, { description = "45%", hover = "45%", data = 0.45 }, { description = "55%", hover = "55%", data = 0.55 }, { description = "65%", hover = "65%", data = 0.65 }, { description = "75%", hover = "75%", data = 0.75 } }, 0)
+configuration_options[#configuration_options + 1] = AddConfigOption("UI", "复活按钮位置", "立即复活按钮在屏幕中的位置", { { description = "中心点", hover = "中心点", data = "center" }, { description = "中心偏下", hover = "中心偏下", data = "center_offset_down" }, { description = "正上方", hover = "正上方", data = "right_above" }, { description = "左上角", hover = "左上角", data = "upper_left" }, { description = "左下角", hover = "左下角", data = "lower_left" } }, "center_offset_down")
+configuration_options[#configuration_options + 1] = AddConfigOption("MOD_RESTART_TRIGGER_MODE", "触发模式", "公聊或者私聊触发指令.", { { description = "公&私聊", data = 1 }, { description = "仅公聊", data = 2 }, { description = "仅私聊", data = 3 } }, 1)
 ---智能小木牌
 configuration_options[#configuration_options + 1] = AddOptionHeader("智能小木牌")
 configuration_options[#configuration_options + 1] = AddOption("smart_minisign_switch", "智能小木牌-总开关", "设置是否开启智能小木牌", false)
