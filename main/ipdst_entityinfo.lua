@@ -1026,6 +1026,17 @@ local function IsLooseCreature(target, c)
     return tostring(id) == "NET"
 end
 
+--取 TUNING 里的数值项。某些模组会把倍率写成字符串(如 TUNING.PERISH_FRIDGE_MULT
+--= "0.5")，原版腐烂逻辑用乘法会隐式转数，但本面板要拿它做大小比较，
+--字符串一路流到 `prate <= 0` 就是 attempt to compare string with number。
+--能转成数字就转(与游戏实际生效值一致)，转不了回退默认值。
+local function TuneNum(tuning, key, default)
+    local v = tuning[key]
+    if type(v) == "string" then v = tonumber(v) end
+    if type(v) ~= "number" or v ~= v then return default end
+    return v
+end
+
 --容器对指定物品的腐烂倍率。item=nil 表示只查看容器的一般保鲜能力；传入
 --物品时则执行冰冻物、鸟笼牲畜和函数型 preserver 的实际判定。容器信息行与
 --食物剩余时间共用这一处，避免两套标签链随官方更新后产生分叉。
@@ -1041,23 +1052,23 @@ local function ContainerPerishRate(container, item)
     elseif container:HasTag("fridge") then
         if item ~= nil and item:HasTag("frozen")
             and not (container:HasTag("nocool") or container:HasTag("lowcool")) then
-            rate = tuning.PERISH_COLD_FROZEN_MULT or 0
+            rate = TuneNum(tuning, "PERISH_COLD_FROZEN_MULT", 0)
         else
-            rate = tuning.PERISH_FRIDGE_MULT or .5
+            rate = TuneNum(tuning, "PERISH_FRIDGE_MULT", .5)
             if item == nil and not (container:HasTag("nocool")
                 or container:HasTag("lowcool")) then
                 note = _L"冰冻物不腐"
             end
         end
     elseif container:HasTag("foodpreserver") then
-        rate = tuning.PERISH_FOOD_PRESERVER_MULT or .75
+        rate = TuneNum(tuning, "PERISH_FOOD_PRESERVER_MULT", .75)
     elseif container:HasTag("cage")
         and (item == nil or item:HasTag("small_livestock")) then
-        rate = tuning.PERISH_CAGE_MULT or .25
+        rate = TuneNum(tuning, "PERISH_CAGE_MULT", .25)
         if item == nil then note = _L"限小型牲畜" end
     end
     if container:HasTag("spoiler") then
-        local ground = tuning.PERISH_GROUND_MULT or 1.5
+        local ground = TuneNum(tuning, "PERISH_GROUND_MULT", 1.5)
         rate = (rate or 1) * ground
     end
     return rate, note
@@ -1083,7 +1094,7 @@ local function CurrentPerishRate(target)
     if owner ~= nil then
         modifier = ContainerPerishRate(owner, target) or modifier
     else
-        modifier = tuning.PERISH_GROUND_MULT or 1.5
+        modifier = TuneNum(tuning, "PERISH_GROUND_MULT", 1.5)
     end
 
     local world = GLOBAL.TheWorld
@@ -1106,30 +1117,30 @@ local function CurrentPerishRate(target)
         if okw and wet == true then
             --【兜底值必须等于官方真值】原先这几个写成中性值(1/math.huge/0)，
             --字段一旦取不到就会静默算出一个错的腐烂速率，比不显示更糟。
-            local wetmult = tuning.PERISH_WET_MULT or 1.3          --tuning.lua:2075
+            local wetmult = TuneNum(tuning, "PERISH_WET_MULT", 1.3)          --tuning.lua:2075
             modifier = modifier * wetmult
         end
     end
     if temperature < 0 then
         if target:HasTag("frozen") and not perishable.frozenfiremult then
-            modifier = tuning.PERISH_COLD_FROZEN_MULT or 0
+            modifier = TuneNum(tuning, "PERISH_COLD_FROZEN_MULT", 0)
         else
-            local winter = tuning.PERISH_WINTER_MULT or .75        --tuning.lua:2078
+            local winter = TuneNum(tuning, "PERISH_WINTER_MULT", .75)        --tuning.lua:2078
             modifier = modifier * winter
         end
     end
     if perishable.frozenfiremult then
-        local frozenfire = tuning.PERISH_FROZEN_FIRE_MULT or 30    --tuning.lua:2069
+        local frozenfire = TuneNum(tuning, "PERISH_FROZEN_FIRE_MULT", 30)    --tuning.lua:2069
         modifier = modifier * frozenfire
     end
-    local overheat = tuning.OVERHEAT_TEMP or 70                    --tuning.lua:2291
+    local overheat = TuneNum(tuning, "OVERHEAT_TEMP", 70)                  --tuning.lua:2291
     if temperature > overheat then
-        local summer = tuning.PERISH_SUMMER_MULT or 1.25           --tuning.lua:2079
+        local summer = TuneNum(tuning, "PERISH_SUMMER_MULT", 1.25)           --tuning.lua:2079
         modifier = modifier * summer
     end
     local localmult = type(perishable.localPerishMultiplyer) == "number"
         and perishable.localPerishMultiplyer or 1
-    local globalmult = tuning.PERISH_GLOBAL_MULT or 1
+    local globalmult = TuneNum(tuning, "PERISH_GLOBAL_MULT", 1)
     modifier = modifier * localmult * globalmult
 
     --地面酸雨还有一项与 perishtime 成正比的额外消耗；容器内不会走此分支。
@@ -1143,7 +1154,7 @@ local function CurrentPerishRate(target)
         end
         local perishtime = type(perishable.perishtime) == "number"
             and math.max(0, perishable.perishtime) or 0
-        local acidmult = tuning.ACIDRAIN_PERISHABLE_ROT_PERCENT or 0.007  --tuning.lua:7736
+        local acidmult = TuneNum(tuning, "ACIDRAIN_PERISHABLE_ROT_PERCENT", 0.007)  --tuning.lua:7736
         if type(rainrate) == "number" and rainrate > 0 then
             modifier = modifier + perishtime * rainrate * acidmult
         end
