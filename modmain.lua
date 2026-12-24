@@ -318,9 +318,6 @@ if GetModConfigData("trap_enhance") == true then
     modimport("scripts/trap_enhance.lua")
 end
 
---黑色法杖
-modimport("scripts/blackstaff_main.lua")
-
 --小穹补丁
 if GetModConfigData("sora_patches_switch") and TUNING.SORA_ENABLE then
     modimport("scripts/sora_patches.lua")
@@ -462,16 +459,13 @@ if GetModConfigData("dock_kit_enhance_switch") then
     modimport("scripts/dock_kit_main.lua")
 end
 
---萝卜冰箱
-if GetModConfigData("venus_icebox_switches") then
-    modimport("scripts/venus_icebox_main.lua")
-end
-
 --龙鳞冰炉
 modimport("scripts/ice_furnace.lua")
 
---霓庭灯 兔子喷泉
-modimport("scripts/more_produce.lua")
+--独立物品扩展模块（黑色法杖/霓庭灯虹庭灯/兔子喷泉/萝卜冰箱，从内容PLUS提取）
+if GetModConfigData("cap_modified_item_extro_switch") then
+    modimport("modules/cap_modified_item_extro/main.lua")
+end
 
 --移除某些东西
 if GetModConfigData("remove_something") then

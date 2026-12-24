@@ -64,6 +64,19 @@ AddComponentPostInit("growable", function(self, inst)
             end
             return grow
         end
+
+        -- 魔法生长（催熟书等）走 domagicgrowthfn，不经过 DoGrowth，需单独包装以免绕过频率限制。
+        local Old_DoMagicGrowth = inst.components.growable.DoMagicGrowth
+        inst.components.growable.DoMagicGrowth = function(self, doer, ...)
+            if inst.cap_grow then
+                return false
+            end
+            local grow = Old_DoMagicGrowth(self, doer, ...)
+            if grow then
+                cap_grow_after(inst)
+            end
+            return grow
+        end
     end)
 
 end)

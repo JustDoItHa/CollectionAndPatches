@@ -1445,6 +1445,10 @@ configuration_options[#configuration_options + 1] = AddOptionHeader("内容PLUS"
 configuration_options[#configuration_options + 1] = AddOption("remove_boss_taunted", "移除boss间的仇恨", "让boss之间不要相互伤害", false)
 configuration_options[#configuration_options + 1] = AddOption("boss_prop_more_drop_switch", "boss掉落概率增多", "是否开启boss掉落增多", false)
 configuration_options[#configuration_options + 1] = AddOption("reward_for_survival", "玩家存活激励", "是否开启玩家存活天数奖励制度", false)
+
+---独立物品扩展（从「内容PLUS」提取：黑色法杖/霓庭灯虹庭灯/兔子喷泉/萝卜冰箱）
+configuration_options[#configuration_options + 1] = AddOptionHeader("独立物品扩展(cap_modified_item_extro)")
+configuration_options[#configuration_options + 1] = AddOption("cap_modified_item_extro_switch", "总开关", "独立物品扩展模块总开关\n关闭后以下四项全部不加载", true)
 configuration_options[#configuration_options + 1] = AddOption("blackstaff_make", "黑色法杖-开关", "是否可制作黑色法杖\n用于手动清理垃圾", true)
 configuration_options[#configuration_options + 1] = AddOption("baka_lamp", "霓庭灯、虹庭灯", "是否允许制作霓庭灯、虹庭灯\n永亮光源", false)
 configuration_options[#configuration_options + 1] = AddOption("rabbit_house", "兔子喷泉", "是否允许建造兔子喷泉\n漂亮建筑", false)
@@ -1459,8 +1463,7 @@ configuration_options[#configuration_options + 1] = AddConfigOption("DEPLOY_RULE
 ---随机蓝图
 configuration_options[#configuration_options + 1] = AddOptionHeader("随机蓝图")
 configuration_options[#configuration_options + 1] = AddOption("random_blueprint_drop", "随机蓝图掉落开关", "是否开启随机蓝图掉落", false)
-configuration_options[#configuration_options + 1] = AddConfigOption("drop_multiplying", "蓝图掉落倍率", "",
-        { { description = "极低(0.1)", data = 0.1 },
+configuration_options[#configuration_options + 1] = AddConfigOption("drop_multiplying", "蓝图掉落倍率", "", { { description = "极低(0.1)", data = 0.1 },
           { description = "很低(0.25)", data = 0.25 },
           { description = "低(0.5)", data = 0.5 },
           { description = "较低(0.75)", data = 0.75 },
@@ -1553,7 +1556,6 @@ configuration_options[#configuration_options + 1] = AddOption("faster_trading_sw
 configuration_options[#configuration_options + 1] = AddOption("faster_trading_for_multi_switch", "快速交易", "猪王、鸟笼、蚁狮都可快速交易\n前一个选项开启，此选项不生效", false)
 configuration_options[#configuration_options + 1] = AddOption("limit_ripening_plant_switch", "限制催熟频率", "放置催熟过快导致的刷卡服务器", false)
 configuration_options[#configuration_options + 1] = AddConfigOption("ripening_plant_frequency", "催熟频率", "设置催熟的频率\n每阶段都限制", { { description = "不限制", data = 0 }, { description = "10秒", data = 10 }, { description = "20秒", data = 20 }, { description = "30秒", data = 30 }, { description = "1分钟", data = 60 }, { description = "2分钟", data = 120 }, { description = "4分钟", data = 240 }, { description = "1天", data = 480 }, { description = "2天", data = 960 }, { description = "不允许催熟", data = 999999 } }, 60)
-configuration_options[#configuration_options + 1] = AddOption("more_crafting_details_switch", "制作栏显示更多信息", "制作前就能显示部分信息", false)
 configuration_options[#configuration_options + 1] = AddConfigOption("CREATURE_DIE_TIME", "亮茄死亡时间", "亮茄死亡时间\n time of Deadly Brightshade death", { { description = "关闭", data = false, hover = "原版设定" }, { description = "马上死", data = 0, hover = "immediately" }, { description = "10秒", data = 10, hover = "10sec" }, { description = "1分钟", data = 60, hover = "1min" }, { description = "2分钟", data = 60 * 2, hover = "2min" }, { description = "3分钟", data = 60 * 3, hover = "3min" }, { description = "5分钟", data = 60 * 5, hover = "5min" }, { description = "一天（8分钟）", data = 60 * 8, hover = "1d(8min)" }, { description = "两天（16分钟）", data = 60 * 16, hover = "2d(16min)" }, { description = "三天（24分钟）", data = 60 * 24, hover = "3d(24min)" }, { description = "四天（32分钟）", data = 60 * 32, hover = "4d(32min)" }, { description = "五天（40分钟）", data = 60 * 40, hover = "5d(40min)" }, { description = "六天（48分钟）", data = 60 * 48, hover = "6d(48min)" }, { description = "七天（56分钟）", data = 60 * 56, hover = "7d(56min)" }, { description = "八天（64分钟）", data = 60 * 64, hover = "8d(64min)" }, { description = "九天（72分钟）", data = 60 * 72, hover = "9d(72min)" }, { description = "十天（80分钟）", data = 60 * 80, hover = "10d(80min)" }, }, false)
 configuration_options[#configuration_options + 1] = AddOption("beefalo_storage_switch", "牛牛可收入牛铃", "把牛收入牛铃，可召唤出来", false)
 
@@ -2039,7 +2041,7 @@ configuration_options[#configuration_options + 1] = AddOption("smarter_find_road
 
 --取消世界同步
 configuration_options[#configuration_options + 1] = AddOptionHeader("取消从世界与主世界部分同步")
-configuration_options[#configuration_options + 1] = AddOption("cancel_sync_cycles_with_master_switch", "取消世界季节时间阶段种类同步", "不同世界享有不同季节时钟，日/暮/夜独立", false)
+configuration_options[#configuration_options + 1] = AddOption("cancel_sync_cycles_with_master_switch", "从世界独立季节时间", "不同世界享有不同季节时钟，日/暮/夜独立", false)
 configuration_options[#configuration_options + 1] = AddOption("time_sync_with_master", "时间同步", "开启:与主世界天数一致\n 关闭:独立的天数计量", true)
 --但是姐设置
 configuration_options[#configuration_options + 1] = AddOptionHeader("单世界特殊设置")

@@ -26,6 +26,7 @@ SB.supported_items = {
     redpouch_yotb = {},
     redpouch_yot_catcoon = {},
     redpouch_yotr = {},
+    redpouch_yotd = {},
     myth_bundle = {}, -- For Myth mod
     alterguardianhat = {
         prefab = "showbundle_alterguardianhat",

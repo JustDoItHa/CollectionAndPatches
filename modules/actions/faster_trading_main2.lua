@@ -5,66 +5,17 @@ local AddPrefabPostInit = AddPrefabPostInit
 
 if IsServer then
 	---------------------------------------------------------------------鸟笼批量换蛋-------------------------------------------------------------------
-	--原函数定义
-	local function DigestFood(inst, food)
-		if food.components.edible.foodtype == FOODTYPE.MEAT then
-			--If the food is meat:
-			--Spawn an egg.
-			if inst.components.occupiable and inst.components.occupiable:GetOccupant() and inst.components.occupiable:GetOccupant():HasTag("bird_mutant") then  --变异鸟
-				inst.components.lootdropper:SpawnLootPrefab("rottenegg")        --烂鸡蛋
-			else
-				inst.components.lootdropper:SpawnLootPrefab("bird_egg")         --鸡蛋
-			end
-		else
-			if inst.components.occupiable and inst.components.occupiable:GetOccupant() and inst.components.occupiable:GetOccupant():HasTag("bird_mutant") then
-				inst.components.lootdropper:SpawnLootPrefab("spoiled_food")     --腐烂食物
-
-			else
-				local seed_name = string.lower(food.prefab .. "_seeds")
-				if GLOBAL.Prefabs[seed_name] ~= nil then
-					inst.components.lootdropper:SpawnLootPrefab(seed_name)
-				else
-					--Otherwise...
-					--Spawn a poop 1/3 times.
-					if math.random() < 0.33 then
-						local loot = inst.components.lootdropper:SpawnLootPrefab("guano")       --鸟粪
-						loot.Transform:SetScale(.33, .33, .33)
-					end
-				end
-			end
-		end
-
-		--Refill bird stomach.
-		local bird = (inst.components.occupiable and inst.components.occupiable:GetOccupant()) or nil
-		if bird and bird:IsValid() and bird.components.perishable then
-			bird.components.perishable:SetPercent(1)
-		end
-	end
-
-	AddPrefabPostInit("birdcage",function (inst)
+	-- 包装原版 onaccept（OnGetItem），按堆叠数量重复调用：
+	-- 完整保留最新版消化逻辑（裂痕鸟 bird_mutant_rift、月碎片 LUNAR_SHARDS、
+	-- 充能月玻璃 _infused_eaten→brilliance、DigestFood 三参数、PushStateAnim 等），
+	-- 避免旧副本缺失新机制导致喂裂痕鸟时物品被吞无效果。
+	-- 原版 OnGetItem 不删除物品/不操作背包，重复调用安全（物品已被 trader 先行删除，components 仍可读）。
+	AddPrefabPostInit("birdcage", function(inst)
 		local oldonaccept = inst.components.trader.onaccept
-		inst.components.trader.onaccept = function (inst, giver, item)
-			if inst.components.sleeper and inst.components.sleeper:IsAsleep() then          --不许睡
-				inst.components.sleeper:WakeUp()
-			end
-
-			if item.components.edible ~= nil and        --喂食类别
-					(item.components.edible.foodtype == GLOBAL.FOODTYPE.MEAT
-							or item.prefab == "seeds"
-							or string.match(item.prefab, "_seeds")
-							or GLOBAL.Prefabs[string.lower(item.prefab .. "_seeds")] ~= nil) then
-				inst.AnimState:PlayAnimation("peck")
-				inst.AnimState:PushAnimation("peck")
-				inst.AnimState:PushAnimation("peck")
-				inst.AnimState:PushAnimation("hop")
-				inst:DoTaskInTime(60 * GLOBAL.FRAMES, function(inst, item)
-					local num = item.components.stackable and item.components.stackable:StackSize() or 1
-					if num then
-						for i = 1, num do
-							DigestFood(inst, item)
-						end
-					end
-				end,item)
+		inst.components.trader.onaccept = function(inst, giver, item, ...)
+			local num = item.components.stackable and item.components.stackable:StackSize() or 1
+			for i = 1, num do
+				oldonaccept(inst, giver, item, ...)
 			end
 		end
 	end)
@@ -146,8 +97,10 @@ if IsServer then
 						end
 					end ,item, giver)
 				end
-			else oldonaccept(inst, giver, item)
-				StartMinigame(inst)
+			else
+				-- 原版 OnGetItemFromPlayer 已对 pig_token 调用 StartMinigame；
+				-- 且 StartMinigame 是 pigking.lua 的文件局部函数，裸调全局为 nil 会崩溃，故此处不再重复调用。
+				oldonaccept(inst, giver, item)
 			end
 		end
 	end)
@@ -218,20 +171,16 @@ if IsServer then
 	------------------------------------------------------------------------------------------------------------------------------------------------------------------
 	local actions_give_fn = GLOBAL.ACTIONS.GIVE.fn
 	GLOBAL.ACTIONS.GIVE.fn = function(act)
-		if act.target and act.target.prefab == "birdcage" or act.target.prefab == "pigking" or act.target.prefab == "antlion" then
-			local pigking = act.target
-			local abletoaccept, reason = pigking.components.trader:AbleToAccept(act.invobject, act.doer)
+		if act.target ~= nil and (act.target.prefab == "birdcage" or act.target.prefab == "pigking" or act.target.prefab == "antlion") then
+			local trader = act.target.components.trader
+			local abletoaccept, reason = trader:AbleToAccept(act.invobject, act.doer)
 			if abletoaccept then
 				local cnt = act.invobject.components.stackable and act.invobject.components.stackable:StackSize() or 1
-				pigking.components.trader:AcceptGift(act.doer, act.invobject, cnt)
+				trader:AcceptGift(act.doer, act.invobject, cnt)
 				return true
 			else
 				return false, reason
 			end
-			local num = (act.invobject and act.invobject.components and act.invobject.components.stackable) and act.invobject.components.stackable:StackSize() or 1
-			if act.invobject.prefab == "pig_token" then num = 1 end
-			act.target.components.trader:AcceptGift(act.doer, act.invobject,num)
-			return true
 		end
 		return actions_give_fn(act)
 	end
