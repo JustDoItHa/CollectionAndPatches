@@ -245,83 +245,223 @@ local tagslist = {
     ["self_fertilizable"] = true,
 }
 ----以下代码来着小穹 修改了点(尝试兼容更多mod tag 但是写的很垃圾) 感谢风铃
-local Tags = {}
+----加固: 调用栈nil防护 / 移除标签及时清理 / net_string分块限长 / 客机set_local / 引擎搜索兼容
 local key = modname .. "fixtag" -- 默认用modname 做key 防止冲突
 
+-- 被截留过的标签登记表(全局)，用于决定引擎搜索是否需要走Lua过滤
+local intercepted_tags = {}
+
+-- net_string 引擎长度上限无法从Lua侧确认，按社区常见的255上限保守取200分块同步
+local CHUNK_SIZE = 200
+local CHUNK_COUNT = 8
+
+local function SyncTags(inst)
+    local data = inst[key]
+    local tagsstr = json.encode(data.Tags)
+    if #tagsstr > CHUNK_SIZE * CHUNK_COUNT then
+        -- 超出容量(极端情况)：按完整条目裁剪，避免触发引擎字符串上限
+        local slim = {}
+        local used = 2
+        for t, v in pairs(data.Tags) do
+            local piece = json.encode({ [t] = v })
+            used = used + #piece - 1
+            if used > CHUNK_SIZE * CHUNK_COUNT then
+                break
+            end
+            slim[t] = v
+        end
+        tagsstr = json.encode(slim)
+        print("[CAP moretags] 玩家截留标签过多，同步内容被裁剪: " .. tostring(inst.userid))
+    end
+    for i = 1, CHUNK_COUNT do
+        local chunk = tagsstr:sub((i - 1) * CHUNK_SIZE + 1, i * CHUNK_SIZE)
+        if TheWorld.ismastersim then
+            data.fixTags[i]:set(chunk)
+        else
+            data.fixTags[i]:set_local(chunk)
+        end
+    end
+end
+
+local function MergeFromNet(inst)
+    local data = inst[key]
+    local parts = {}
+    for i = 1, CHUNK_COUNT do
+        parts[i] = data.fixTags[i]:value()
+    end
+    local tagsstr = table.concat(parts)
+    if tagsstr == "" then
+        return
+    end
+    local ok, tagstb = pcall(json.decode, tagsstr)
+    if not ok or type(tagstb) ~= "table" then
+        return
+    end
+    for t, v in pairs(tagstb) do
+        if v == 0 then
+            data.Tags[t] = nil -- 墓碑值：服务端已移除该标签
+        else
+            data.Tags[t] = v
+            intercepted_tags[t] = true
+        end
+    end
+end
 
 local function AddTag(inst, stag, ...)
     if not inst or not stag then return end
-    -- print("--------:"..stag)
-    -- inst[key].test[stag] = true --临时测试用下
-
+    local data = inst[key]
     local fninfo
-    for i=2,8 do
+    for i = 2, 8 do
         fninfo = debug.getinfo(i)
-        -- print("------:"..i)
-        -- dumptable(fninfo)
-        if fninfo and fninfo.source == "=(tail call)" then 
-        else
+        if fninfo == nil or fninfo.source ~= "=(tail call)" then
             break
         end
     end
-
-    if (not tagslist[stag] and (fninfo.source and fninfo.source:match("mods/workshop-") or inst[key].Tags[stag])) and not inst[key].HasTag(inst, stag, ...) then
-        inst[key].Tags[stag] = 1
-        local tagsstr = json.encode(inst[key].Tags)
-        inst[key].fixTag:set(tagsstr)
+    -- fninfo 可能为 nil(调用栈耗尽)，此时保守走引擎原方法
+    local fromworkshop = fninfo ~= nil and fninfo.source ~= nil
+        and string.find(fninfo.source, "mods/workshop-", 1, true) ~= nil
+    if not tagslist[stag] and (fromworkshop or data.Tags[stag] ~= nil) and not data.HasTag(inst, stag, ...) then
+        data.Tags[stag] = 1
+        intercepted_tags[stag] = true
+        SyncTags(inst)
     else
-        return inst[key].AddTag(inst, stag, ...)
+        return data.AddTag(inst, stag, ...)
     end
 end
 
 local function RemoveTag(inst, stag, ...)
     if not inst or not stag then return end
-
-    if inst[key].Tags and inst[key].Tags[stag] then
-        inst[key].Tags[stag] = 0
-        local tagsstr = json.encode(inst[key].Tags)
-        inst[key].fixTag:set(tagsstr)
+    local data = inst[key]
+    if data.Tags[stag] ~= nil then
+        data.Tags[stag] = 0 -- 墓碑值，客机据此删除
+        SyncTags(inst)
+        data.Tags[stag] = nil -- 服务端及时清理，避免JSON无限增长
     end
-    if inst[key].HasTag(inst, stag, ...) then
-        return inst[key].RemoveTag(inst, stag, ...)
+    if data.HasTag(inst, stag, ...) then
+        return data.RemoveTag(inst, stag, ...)
     end
 end
 
 local function HasTag(inst, stag, ...)
     if not inst or not stag then return end
-    if inst[key].Tags[stag] == 1 then return true end
-
-    return inst[key].HasTag(inst, stag, ...) 
+    local data = inst[key]
+    if data.Tags[stag] == 1 then return true end
+    return data.HasTag(inst, stag, ...)
 end
 
 local function FixTag(inst) -- 传入实体 主客机一起调用
-    if inst and inst:HasTag("player") and not debug.getinfo(inst.AddTag).source:match("mods/"..modname) then
-        inst[key] = {
-            AddTag = inst.AddTag,
-            HasTag = inst.HasTag,
-            RemoveTag = inst.RemoveTag,
-            Tags = {},
-            -- test = {}, --临时测试用下
-        }
-        inst[key].fixTag = net_string(inst.GUID, key .. "." .. "fixtag",key .. "." .. "fixtag" .. "dirty")
-        inst.AddTag = AddTag
-        inst.HasTag = HasTag
-        inst.RemoveTag = RemoveTag
-        if not TheWorld.ismastersim then
-            inst:ListenForEvent(key .. "." .. "fixtag" .. "dirty", function(inst)
-                local tagstb = json.decode(inst[key].fixTag:value())
-                for i,v in pairs(tagstb) do
-                    inst[key].Tags[i] = v
-                end
+    if inst == nil or not inst:HasTag("player") then
+        return
+    end
+    if type(inst.AddTag) == "function" then
+        local addinfo = debug.getinfo(inst.AddTag)
+        if addinfo ~= nil and addinfo.source ~= nil and string.find(addinfo.source, "mods/" .. modname, 1, true) ~= nil then
+            return -- 已被本mod包装
+        end
+    end
+    local data = {
+        AddTag = inst.AddTag,
+        HasTag = inst.HasTag,
+        RemoveTag = inst.RemoveTag,
+        Tags = {},
+        fixTags = {},
+    }
+    inst[key] = data
+    for i = 1, CHUNK_COUNT do
+        data.fixTags[i] = net_string(inst.GUID, key .. ".fixtag" .. i, key .. ".fixtag" .. i .. "dirty")
+    end
+    inst.AddTag = AddTag
+    inst.HasTag = HasTag
+    inst.RemoveTag = RemoveTag
+    if not TheWorld.ismastersim then
+        for i = 1, CHUNK_COUNT do
+            inst:ListenForEvent(key .. ".fixtag" .. i .. "dirty", function(inst)
+                MergeFromNet(inst)
             end)
         end
+        -- 初始值兜底：实体反序列化完成后主动合并一次
+        inst:DoTaskInTime(0, function(inst)
+            if inst:IsValid() then
+                MergeFromNet(inst)
+            end
+        end)
     end
 end
 
+-- 引擎搜索兼容：查询涉及被截留标签时走Lua过滤(玩家HasTag已包装)，否则原样走引擎(零额外开销)
+local simindex = getmetatable(TheSim).__index
+local oldFindEntities = simindex["FindEntities"]
+local oldCountEntities = simindex["CountEntities"]
 
--- AddPlayerPostInit(function(inst) -- 默认只扩展人物的
---     FixTag(inst)
--- end)
+local function QueryIntercepted(mustTags, cantTags, oneOfTags)
+    for _, tags in ipairs({ mustTags, cantTags, oneOfTags }) do
+        if type(tags) == "table" then
+            for _, t in ipairs(tags) do
+                if intercepted_tags[t] then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
+local function MatchTags(v, mustTags, cantTags, oneOfTags)
+    if mustTags ~= nil then
+        for _, t in ipairs(mustTags) do
+            if not v:HasTag(t) then
+                return false
+            end
+        end
+    end
+    if cantTags ~= nil then
+        for _, t in ipairs(cantTags) do
+            if v:HasTag(t) then
+                return false
+            end
+        end
+    end
+    if oneOfTags ~= nil then
+        local found = false
+        for _, t in ipairs(oneOfTags) do
+            if v:HasTag(t) then
+                found = true
+                break
+            end
+        end
+        if not found then
+            return false
+        end
+    end
+    return true
+end
+
+simindex["FindEntities"] = function(self, x, y, z, radius, mustTags, cantTags, oneOfTags)
+    if not QueryIntercepted(mustTags, cantTags, oneOfTags) then
+        return oldFindEntities(self, x, y, z, radius, mustTags, cantTags, oneOfTags)
+    end
+    local ents = {}
+    for _, v in ipairs(oldFindEntities(self, x, y, z, radius)) do
+        if MatchTags(v, mustTags, cantTags, oneOfTags) then
+            table.insert(ents, v)
+        end
+    end
+    return ents
+end
+
+simindex["CountEntities"] = function(self, x, y, z, radius, mustTags, cantTags, oneOfTags)
+    if not QueryIntercepted(mustTags, cantTags, oneOfTags) then
+        return oldCountEntities(self, x, y, z, radius, mustTags, cantTags, oneOfTags)
+    end
+    local n = 0
+    for _, v in ipairs(oldFindEntities(self, x, y, z, radius)) do
+        if MatchTags(v, mustTags, cantTags, oneOfTags) then
+            n = n + 1
+        end
+    end
+    return n
+end
+
 local upvaluehelper = require "utils/upvaluehelp_cap"
 local runmodfn = upvaluehelper.Get(ModManager.GetPostInitFns,"runmodfn")
 if runmodfn then

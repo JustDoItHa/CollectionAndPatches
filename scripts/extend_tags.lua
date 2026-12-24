@@ -63,6 +63,9 @@ end
 
 local KEY = "ttt" --key值
 
+-- 被截留过的标签登记表(全局)，用于决定引擎搜索是否需要走Lua过滤
+local diverted_tags = {}
+
 local function UpdateTag(inst)
     inst[KEY .. "_tagUpdateTask"] = nil
     local data = inst[KEY .. "_tagData"]
@@ -75,10 +78,16 @@ end
 
 local function OnTagDirty(inst)
     local data = inst[KEY .. "_tagData"]
-    local tags = json.decode(data.tag_dirty:value())
+    local ok, tags = pcall(json.decode, data.tag_dirty:value())
+    if not ok or type(tags) ~= "table" then
+        return
+    end
     -- print("处理", inst, data.tag_dirty:value())
     for tag, enable in pairs(tags) do
         data.tags[tag] = enable or nil
+        if enable then
+            diverted_tags[tag] = true
+        end
     end
 end
 
@@ -109,6 +118,7 @@ local function AddTagBefore(inst, tag)
     if not data.tags[tag] then --没有时才更新
         data.tags[tag] = true
         data.cache[tag] = true --缓存
+        diverted_tags[tag] = true
         TagNeedUpdate(inst)
     end
     return nil, true
@@ -133,7 +143,8 @@ local function AddOrRemoveTag(inst, tag, condition)
 end
 
 local function HasTagBefore(inst, tag)
-    return { true }, inst[KEY .. "_tagData"].tags[tag]
+    -- 与 AddTagBefore 的小写存储保持一致；引擎回落仍用原始大小写
+    return { true }, inst[KEY .. "_tagData"].tags[string.lower(tag)]
 end
 
 local function HasTagsBefore(inst, ...)
@@ -184,19 +195,78 @@ end)
 
 ----------------------------------------------------------------------------------------------------
 
-local oldFindEntities = getmetatable(TheSim).__index["FindEntities"]
-getmetatable(TheSim).__index["FindEntities"] = function(self, x, y, z, radius, mustTags, cantTags, oneOfTags)
+-- 引擎搜索兼容：查询涉及被截留标签时走Lua过滤(玩家HasTag已装饰)，否则原样走引擎(零额外开销)
+local simindex = getmetatable(TheSim).__index
+local oldFindEntities = simindex["FindEntities"]
+local oldCountEntities = simindex["CountEntities"]
+
+local function QueryDiverted(mustTags, cantTags, oneOfTags)
+    for _, tags in ipairs({ mustTags, cantTags, oneOfTags }) do
+        if type(tags) == "table" then
+            for _, t in ipairs(tags) do
+                if diverted_tags[string.lower(t)] then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
+local function MatchTags(v, mustTags, cantTags, oneOfTags)
+    if mustTags ~= nil then
+        for _, t in ipairs(mustTags) do
+            if not v:HasTag(t) then
+                return false
+            end
+        end
+    end
+    if cantTags ~= nil then
+        for _, t in ipairs(cantTags) do
+            if v:HasTag(t) then
+                return false
+            end
+        end
+    end
+    if oneOfTags ~= nil then
+        local found = false
+        for _, t in ipairs(oneOfTags) do
+            if v:HasTag(t) then
+                found = true
+                break
+            end
+        end
+        if not found then
+            return false
+        end
+    end
+    return true
+end
+
+simindex["FindEntities"] = function(self, x, y, z, radius, mustTags, cantTags, oneOfTags)
+    if not QueryDiverted(mustTags, cantTags, oneOfTags) then
+        return oldFindEntities(self, x, y, z, radius, mustTags, cantTags, oneOfTags)
+    end
     local ents = {}
-    for _, v in ipairs(oldFindEntities(self, x, y, z, radius)) do --全部查找并且自己标签判断，可能有点儿效率问题
-        if (not mustTags or v:HasTags(mustTags))
-            and (not cantTags or not v:HasOneOfTags(cantTags))
-            and (not oneOfTags or v:HasOneOfTags(oneOfTags))
-        then
+    for _, v in ipairs(oldFindEntities(self, x, y, z, radius)) do
+        if MatchTags(v, mustTags, cantTags, oneOfTags) then
             table.insert(ents, v)
         end
     end
-
     return ents
+end
+
+simindex["CountEntities"] = function(self, x, y, z, radius, mustTags, cantTags, oneOfTags)
+    if not QueryDiverted(mustTags, cantTags, oneOfTags) then
+        return oldCountEntities(self, x, y, z, radius, mustTags, cantTags, oneOfTags)
+    end
+    local n = 0
+    for _, v in ipairs(oldFindEntities(self, x, y, z, radius)) do
+        if MatchTags(v, mustTags, cantTags, oneOfTags) then
+            n = n + 1
+        end
+    end
+    return n
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -209,18 +279,39 @@ end)
 
 AddClassPostConstruct("components/inventoryitem_replica", function(self)
     FnDecorator(self, "SetEquipRestrictedTag", function(self, restrictedtag)
-        self.classified[KEY .. "equiprestrictedtag"]:set(restrictedtag or "")
+        local var = self.classified[KEY .. "equiprestrictedtag"]
+        if TheWorld.ismastersim then
+            var:set(restrictedtag or "")
+        else
+            var:set_local(restrictedtag or "")
+        end
     end)
 
-    FnDecorator(self, "SetEquipRestrictedTag", function(self, restrictedtag)
-        self.classified[KEY .. "deployrestrictedtag"]:set(restrictedtag or "")
+    -- 修复: 原来误写成 SetEquipRestrictedTag，导致 SetDeployRestrictedTag 从未被装饰，纯放置物品的限制标签被绕过
+    FnDecorator(self, "SetDeployRestrictedTag", function(self, restrictedtag)
+        local var = self.classified[KEY .. "deployrestrictedtag"]
+        if TheWorld.ismastersim then
+            var:set(restrictedtag or "")
+        else
+            var:set_local(restrictedtag or "")
+        end
     end)
 
+    -- 构造期原版设置发生在装饰之前，这里用组件当前值补写一次字符串网络变量
+    if TheWorld.ismastersim then
+        if self.inst.components.equippable ~= nil then
+            self:SetEquipRestrictedTag(self.inst.components.equippable.restrictedtag)
+        end
+        if self.inst.components.deployable ~= nil then
+            self:SetDeployRestrictedTag(self.inst.components.deployable.restrictedtag)
+        end
+    end
 
-    --- 把原来的散列值替换成字符串，不知道有没有什么问题
+    --- 把原来的散列值替换成字符串；服务端直接读组件字段(与原版一致)，客机读字符串网络变量
     function self:GetEquipRestrictedTag()
         if self.inst.components.equippable ~= nil then
-            return self.inst.components.equippable:GetRestrictedTag() --话说这个方法已经不存在了，留着是个bug
+            local tag = self.inst.components.equippable.restrictedtag
+            return tag and tag:len() > 0 and tag or nil
         end
         -- ###
         return self.classified ~= nil
@@ -236,18 +327,20 @@ AddClassPostConstruct("components/inventoryitem_replica", function(self)
             return false
         end
         -- ###
-        -- local restrictedtag = self.classified.deployrestrictedtag:value()
-        -- if restrictedtag and restrictedtag ~= 0 and not (deployer and deployer:HasTag(restrictedtag)) then
-        --     return false
-        -- end
         local restrictedtag = self.classified[KEY .. "deployrestrictedtag"]:value()
         if restrictedtag and restrictedtag ~= "" and not (deployer and deployer:HasTag(restrictedtag)) then
             return false
-        end
-        local rider = deployer and deployer.replica.rider or nil
-        if rider and rider:IsRiding() then
-            --can only deploy tossables while mounted
-            return self.inst:HasTag("projectile")
+        elseif deployer then
+            local rider = deployer.replica.rider
+            if rider and rider:IsRiding() then
+                --can only deploy tossables while mounted
+                return self.inst:HasTag("complexprojectile")
+            end
+            local inventory = deployer.replica.inventory
+            if inventory and inventory:IsFloaterHeld() then
+                --can only deploy boats while floating
+                return self.inst:HasTag("boatbuilder")
+            end
         end
         return true
     end
