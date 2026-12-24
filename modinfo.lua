@@ -5,7 +5,7 @@ description = [[
 ---- 本mod是众多mod贡献者的合集和修正,仅用于自用,不推荐订阅,
 
 author = "EL"
-version = "1.0.9.2"
+version = "1.0.9.3"
 
 name = "CAP-Lite"
 icon = "modicon.tex"
