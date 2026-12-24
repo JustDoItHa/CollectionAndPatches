@@ -406,7 +406,12 @@ end
 
 --容器内容高亮二
 if GetModConfigData("container_high_light_switch_2") and (not GetModConfigData("item_highlight_switch")) then
-    modimport("scripts/container_highlight_2.lua")
+    modimport("modules/item_highlight/container_highlight_2.lua")
+end
+
+--Info Panel 信息面板(合并自 Info Panel DST 模组)
+if GetModConfigData("ipdst_switch") then
+    modimport("modules/info_panel/main.lua")
 end
 
 --神话书说补丁

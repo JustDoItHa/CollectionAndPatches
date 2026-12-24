@@ -1,0 +1,16 @@
+<Atlas>
+    <Texture filename="ipdst_panel.tex" />
+    <Elements>
+        <!-- 九宫格切线: x1=38 x2=88 y1=56 y2=84 (自顶向下像素, 128x128)
+             v 坐标自底向上: v = 1 - y/128 -->
+        <Element name="topleft.tex"     u1="0.000000" u2="0.296875" v1="0.562500" v2="1.000000" />
+        <Element name="top.tex"         u1="0.296875" u2="0.687500" v1="0.562500" v2="1.000000" />
+        <Element name="topright.tex"    u1="0.687500" u2="1.000000" v1="0.562500" v2="1.000000" />
+        <Element name="left.tex"        u1="0.000000" u2="0.296875" v1="0.343750" v2="0.562500" />
+        <Element name="center.tex"      u1="0.296875" u2="0.687500" v1="0.343750" v2="0.562500" />
+        <Element name="right.tex"       u1="0.687500" u2="1.000000" v1="0.343750" v2="0.562500" />
+        <Element name="bottomleft.tex"  u1="0.000000" u2="0.296875" v1="0.000000" v2="0.343750" />
+        <Element name="bottom.tex"      u1="0.296875" u2="0.687500" v1="0.000000" v2="0.343750" />
+        <Element name="bottomright.tex" u1="0.687500" u2="1.000000" v1="0.000000" v2="0.343750" />
+    </Elements>
+</Atlas>

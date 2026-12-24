@@ -960,7 +960,6 @@ local item_highlight_color_options = {
     { description = "90%", data = 0.9, },
     { description = "100%", data = 1, },
 }
-
 local item_highlight_toggle_options = {
     { description = "关闭", data = false },
     { description = "开启", data = true },
@@ -2114,4 +2113,145 @@ local showme_options = {
 
 for i = 1, #showme_options do
     configuration_options[#configuration_options + 1] = showme_options[i]
+end
+
+---Info Panel 信息面板(合并自 Info Panel DST 模组)
+do
+    local ipdst_chinese_ui = (locale == nil) or locale == "zh" or locale == "zhr" or locale == "zht"
+
+    -- 开关快捷键候选：不设置 + F1~F12 + A~Z
+    local ipdst_togglekey_options = {
+        { description = "不设置", data = false },
+    }
+    for i = 1, 12 do
+        local key = "F" .. i
+        local option = { description = key, data = "KEY_" .. key }
+        if i == 12 then
+            option.hover = "Steam 覆盖层默认用 F12 截图，按下时两件事会同时发生"
+        end
+        ipdst_togglekey_options[#ipdst_togglekey_options + 1] = option
+    end
+    local ipdst_letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    for i = 1, #ipdst_letters do
+        local key = ipdst_letters:sub(i, i)
+        ipdst_togglekey_options[#ipdst_togglekey_options + 1] = {
+            description = key,
+            data = "KEY_" .. key,
+            hover = "字母键与走位、快捷栏和其他模组共用，请挑一个自己没占用的",
+        }
+    end
+    local ipdst_group_note = "（仅内容预设为「自定义」时生效）"
+
+    configuration_options[#configuration_options + 1] = AddOptionHeader("Info Panel 信息面板(合并自 Info Panel DST)")
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_switch", "总开关", "是否开启 Info Panel 信息面板（如果同时启用独立的 Info Panel DST 模组，内置版本会自动跳过）", false)
+
+    configuration_options[#configuration_options + 1] = AddOptionHeader("面板样式")
+    configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_font", "字体", "数字看不清或不齐就换一个",
+        { { description = "数字体", data = "number", hover = "血量数字同款，数字齐整" },
+          { description = "小号数字体", data = "small", hover = "字号选小档时更清楚" },
+          { description = "通用", data = "sans", hover = "中规中矩的正文字体" },
+          { description = "衬线", data = "serif", hover = "偏书面的字形" } }, ipdst_chinese_ui and "number" or "sans")
+    configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_fontsize", "字号", "行距/换行宽度/内边距/图标全部随字号自动缩放",
+        { { description = "极小", data = "xs", hover = ipdst_chinese_ui and "14" or "13" },
+          { description = "小", data = "s", hover = ipdst_chinese_ui and "16" or "14" },
+          { description = "中", data = "m", hover = ipdst_chinese_ui and "18" or "16" },
+          { description = "大", data = "l", hover = ipdst_chinese_ui and "21" or "19" },
+          { description = "很大", data = "xl", hover = ipdst_chinese_ui and "24" or "22" },
+          { description = "超大", data = "xxl", hover = ipdst_chinese_ui and "27" or "24" } }, "m")
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_textshadow", "文字阴影", "浅色背景下更清楚；小字号觉得发糊时可以关闭", true)
+    configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_opacity", "面板不透明度", "背景与边框的不透明度",
+        { { description = "20%", data = 0.2 }, { description = "40%", data = 0.4 }, { description = "60%", data = 0.6 },
+          { description = "70%", data = 0.7 }, { description = "80%", data = 0.8 }, { description = "90%", data = 0.9 },
+          { description = "100%", data = 1.0 } }, 0.8)
+    configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_border", "边框样式", "",
+        { { description = "花纹边框", data = "fancy", hover = "粗墨线加四角卷曲花纹" },
+          { description = "精致花纹", data = "fine", hover = "花纹边框整体缩到 2/3，更轻巧，样子不变" },
+          { description = "简洁边框", data = "simple", hover = "同样的墨线，更细，没有四角花纹" },
+          { description = "无边框", data = "plain", hover = "只留背景底块" } }, "fine")
+    configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_linespacing", "行距", "每行行进 = 系数 x 字号。往紧只剩一点余地(再紧汉字就要叠了)，往松可以走得远",
+        { { description = "很紧凑", data = 0.64, hover = "行进 0.64 x 字号" },
+          { description = "紧凑", data = 0.69, hover = "行进 0.69 x 字号" },
+          { description = "适中", data = 0.74, hover = "行进 0.74 x 字号" },
+          { description = "宽松", data = 0.82, hover = "行进 0.82 x 字号" },
+          { description = "很宽松", data = 0.92, hover = "行进 0.92 x 字号" } }, 0.74)
+    configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_margin", "边距", "文字到边框内沿的距离，按字号缩放；适中档为横 0.24、顶 0.20、底 0.28 倍字号",
+        { { description = "很紧凑", data = 0.12, hover = "横向 0.12 x 字号" },
+          { description = "紧凑", data = 0.18, hover = "横向 0.18 x 字号" },
+          { description = "适中", data = 0.24, hover = "横向 0.24 x 字号" },
+          { description = "宽松", data = 0.36, hover = "横向 0.36 x 字号" },
+          { description = "很宽松", data = 0.50, hover = "横向 0.50 x 字号(2.1.3 之前的默认)" } }, 0.24)
+    configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_maxwidth", "正文换行宽度", "以全角字数计",
+        { { description = "窄", data = 16, hover = "16 字" },
+          { description = "较窄", data = 19, hover = "19 字" },
+          { description = "中", data = 22, hover = "22 字" },
+          { description = "较宽", data = 26, hover = "26 字" },
+          { description = "宽", data = 30, hover = "30 字" } }, 26)
+    configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_maxlines", "长词条换行行数", "单条信息最多显示的行数，超出截断加省略号",
+        { { description = "4", data = 4 }, { description = "6", data = 6 }, { description = "8", data = 8 },
+          { description = "12", data = 12 }, { description = "不限", data = 99 } }, 8)
+    configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_palette", "配色", "",
+        { { description = "默认", data = "default", hover = "默认配色" },
+          { description = "护眼", data = "care", hover = "护眼配色，节省一点眼睛耐久" } }, "default")
+
+    configuration_options[#configuration_options + 1] = AddOptionHeader("位置与行为")
+    configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_mode", "定位方式", "面板跟着鼠标走，还是固定在屏幕某个角落",
+        { { description = "跟随鼠标", data = "follow" }, { description = "固定角落", data = "fixed" } }, "follow")
+    configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_hpos", "水平位置（跟随时）", "面板相对光标的左右位置。居中=正好在光标正上方/正下方",
+        { { description = "偏右", data = "right", hover = "面板向光标右边展开" },
+          { description = "偏左", data = "left", hover = "面板向光标左边展开" },
+          { description = "居中", data = "center", hover = "面板水平居中对齐光标" },
+          { description = "自动", data = "auto", hover = "优先偏右，右边放不下才翻到左边" } }, "auto")
+    configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_vpos", "垂直位置（跟随时）", "面板在光标上方还是下方",
+        { { description = "上方", data = "up" }, { description = "下方", data = "down" },
+          { description = "自动", data = "auto", hover = "优先上方，上面放不下才翻到下方" } }, "auto")
+    configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_corner", "固定角落位置", "定位方式=固定角落时生效",
+        { { description = "左上", data = "tl" }, { description = "左下", data = "bl" },
+          { description = "右上", data = "tr" }, { description = "右下", data = "br" } }, "tl")
+    configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_gap", "与光标的间距", "跟随鼠标模式下，面板和光标之间的留白",
+        { { description = "紧贴", data = "near" }, { description = "适中", data = "mid" }, { description = "宽松", data = "far" } }, "mid")
+    configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_delay", "显示延迟", "悬停多久后才显示面板，可避免扫过物品时面板乱闪",
+        { { description = "立即", data = 0 }, { description = "0.15秒", data = 0.15 },
+          { description = "0.3秒", data = 0.3 }, { description = "0.5秒", data = 0.5 } }, 0)
+    configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_refresh", "数据刷新间隔", "同一目标向服务器重新请求数据的间隔，越小越即时、网络流量越大",
+        { { description = "0.5秒", data = 0.5 }, { description = "1秒", data = 1 }, { description = "2秒", data = 2 } }, 1)
+
+    configuration_options[#configuration_options + 1] = AddOptionHeader("显示内容")
+    configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_content", "内容预设", "",
+        { { description = "精简", data = "concise", hover = "精简显示内容，不显示：农业、容器与堆叠、价值与交易、世界与特殊、配方与可制作、标签、内部名、调试信息、Boss技能冷却、物品图标" },
+          { description = "详细", data = "detailed", hover = "详细显示内容，除调试与Boss技能冷却外全部显示" },
+          { description = "自定义", data = "custom", hover = "由下面「分组开关」一节逐项控制" } }, "detailed")
+    configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_togglekey", "开关快捷键", "按一下收起面板、再按一下放回来；收起时不再向服务端取数。在聊天框/控制台/写字牌里打字时不会触发", ipdst_togglekey_options, false, true)
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_itemicon", "物品图标", "面板右上角的物品大图标。精简预设下自动关闭", true)
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_actions", "悬停动作", "标题前显示左键动作(如「采集 浆果丛」)，标题下显示右键动作与物品栏操作提示；开启时原版悬停文字在面板显示期间被隐藏，关闭时原版悬停文字照常显示", true)
+    configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_craftuse_max", "可制作显示条目数", "显示可制作的条目的最大数量",
+        { { description = "4条", data = 4 }, { description = "6条", data = 6 }, { description = "8条", data = 8 },
+          { description = "12条", data = 12 }, { description = "不限", data = 999 } }, 6)
+
+    configuration_options[#configuration_options + 1] = AddOptionHeader("分组开关")
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_g_desc", "描述", "仅内容预设为「自定义」时生效", true)
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_g_life", "生存状态", "血量、饥饿、理智、体温、潮湿、睡眠、移速、主人与忠诚、驯服、友善度、淘气值" .. ipdst_group_note, true)
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_g_combat", "战斗数值", "伤害、武器、护甲、位面伤防、阵营加成与抗性、格挡" .. ipdst_group_note, true)
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_g_cooldown", "Boss技能冷却", "仅限Boss：正在冷却的技能与剩余时间，如「技能冷却: 扑头 5秒」。默认关闭" .. ipdst_group_note, false)
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_g_food", "食物", "食用效果、食物标签、保鲜倍率、距离腐烂、火烤与晾晒产物" .. ipdst_group_note, true)
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_g_gear", "装备与工具", "装备槽、身上装备、耐久、工具效率、燃料与照明、充能冷却、防水、保暖隔热、治疗、套装加成、长矛充能、修理与缝补、蓝图是否已学" .. ipdst_group_note, true)
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_g_loot", "产物与掉落", "采集/开采/砍伐/敲击能得到什么，以及史诗级 Boss 的击杀掉落" .. ipdst_group_note, true)
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_g_produce", "生产进度", "烹饪、晾晒、生长阶段、成熟与产物、采集次数、鱼群、收获、巢穴存量与再生、猪屋鼹鼠洞住户、堆肥、孵化、研制、作业次数" .. ipdst_group_note, true)
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_g_farm", "农业", "土壤养分、土壤水分、肥效、作物压力等级、累计压力点与当前压力来源" .. ipdst_group_note, true)
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_g_container", "容器与堆叠", "容器格数与内容预览、堆叠数量、箱子扩容" .. ipdst_group_note, true)
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_g_trade", "价值与交易", "金块价值、包裹内容" .. ipdst_group_note, true)
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_g_world", "世界与特殊", "复活点绑定、温泉泡澡、地热喷发、建造材料进度、桅杆加装、海蚀柱种植、墓碑装饰" .. ipdst_group_note, true)
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_g_enchant", "附魔词条", "词条、强化、宝石、套装、等级、归属（需要同时开着《附魔-强化》）" .. ipdst_group_note, true)
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_g_craft", "配方与可制作", "本物品的合成原料，以及它能用来合成什么" .. ipdst_group_note, true)
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_g_char", "人物专属", "只有特定角色才有的：年龄、力量值、开花、电路、灵魂羁绊等" .. ipdst_group_note, true)
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_g_tags", "标签", "钉在面板底部的标签总览" .. ipdst_group_note, true)
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_g_code", "内部名", "排在最后一行，写攻略/查资料时有用" .. ipdst_group_note, true)
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_g_debug", "调试信息", "排障用，一般不用开" .. ipdst_group_note, false)
+
+    configuration_options[#configuration_options + 1] = AddOptionHeader("其他")
+    configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_takeover", "覆盖附魔强化的信息显示", "覆盖：隐藏【附魔强化】自带的悬停面板，把它的词条、强化、宝石等并入本面板显示。共存：两个面板同时显示，本面板不显示词条。其余数值无论哪档都由本面板自己采集。",
+        { { description = "覆盖", data = true }, { description = "共存(调试用)", data = false } }, true)
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_legion_info", "棱镜适配信息", "在本面板中显示《棱镜》的专属信息。需保持棱镜自身的悬停信息开启", true)
+    configuration_options[#configuration_options + 1] = AddOption("ipdst_hunt_trail", "追踪辅助足迹", "调查后显示5-6枚不可调查的高亮足迹，在线索消失或追踪失败时逐渐淡出", true)
+    configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_debuglog", "诊断日志", "在客户端/服务器日志打印补充信息通道每一步(发送/采集/下发/上屏)，Debug用",
+        { { description = "关闭", data = false }, { description = "开启", data = true } }, false)
 end
