@@ -20,7 +20,8 @@ BTW, server reboot will remove all tags.
 
 **Manual cleaning**
 
-Excute `DoClean()` in the console command and the server will do the cleaning check, which means if you want to do a complete cleanup, you need to run this code twice.
+Excute `DoRemove()` (alias `DoClean()`) in the console command and the server will do the cleaning check, which means if you want to do a complete cleanup, you need to run this code twice.
+Use `DoStrongRemove()` to run the strong clean list pass twice, or `CLX("prefab")` to remove every entity of an exact prefab immediately.
 
 **Whitelist:**
 
@@ -57,7 +58,7 @@ Excute `DoClean()` in the console command and the server will do the cleaning ch
 - Shells
 - Tackle Containers
 
-You can open the mod folder and find the file named `whitelist.txt`. Add the prefab name of the thing you want to add into the whitelist. One item per line, do not add any `space`, for example,
+You can open the mod folder and find the file named `modules/strongclean/whitelist.txt`. Add the prefab name of the thing you want to add into the whitelist. One item per line, do not add any `space`, for example,
 
 ```
 poop
@@ -67,7 +68,7 @@ twigs
 axe
 ```
 
-The Blacklist is available now thanks to [gene9831](https://github.com/gene9831). You can edit the `blacklist.txt` in the mod folder, two. The format of the file content is the same as whitelist.
+The Blacklist is available now thanks to [gene9831](https://github.com/gene9831). You can edit the `modules/strongclean/blacklist.txt` in the mod folder, too. The format of the file content is the same as whitelist. `modules/strongclean/strongcleanlist.txt` works the same way for the strong clean list.
 
 **Backup your `whitelist.txt` and `blacklist.txt` because these two file will be emptied after mod update.**
 

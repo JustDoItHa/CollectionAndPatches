@@ -1,22 +1,33 @@
 local TheNet = GLOBAL.TheNet
-local TheSim = GLOBAL.TheSim
 local strfind = string.find
 local floor = math.floor
 local min = math.min
 local next = next
-local lang = TheNet:GetDefaultServerLanguage()
 local io = GLOBAL.io
 
-local checkingdays = GetModConfigData("checking_days")
-if type(checkingdays) ~= "number" or checkingdays <= 0 then
+local function IsFiniteNumber(value)
+    return type(value) == "number" and value == value
+        and value ~= math.huge and value ~= -math.huge
+end
+
+local function ConfigNumber(name, default)
+    local value = GetModConfigData(name)
+    if IsFiniteNumber(value) then
+        return value
+    end
+    return default
+end
+
+local lang = TheNet:GetDefaultServerLanguage() or "en"
+local is_zh = type(lang) == "string" and lang:sub(1, 2) == "zh"
+
+local checkingdays = ConfigNumber("checking_days", 2)
+if checkingdays <= 0 then
     checkingdays = 2
 end
-local white_area = GetModConfigData("white_area")
-local clean_mode = GetModConfigData("clean_mode")
-local tumbleweed_maxnum = GetModConfigData("tumbleweed_maxnum")
-local evergreen_maxnum = GetModConfigData("evergreen_maxnum")
-local evergreen_sparse_maxnum = GetModConfigData("evergreen_sparse_maxnum")
-local deciduoustree_maxnum = GetModConfigData("deciduoustree_maxnum")
+local white_area = GetModConfigData("white_area") == true
+local clean_mode = GetModConfigData("clean_mode") == 1 and 1 or 0
+local usage_scenario_l = ConfigNumber("usage_scenario", 1)
 
 local strong_clean_white_list_additional_l = GetModConfigData("strong_clean_white_list_additional_option")
 local strong_clean_black_list_additional_l = GetModConfigData("strong_clean_black_list_additional_option")
@@ -24,13 +35,6 @@ local strong_clean_white_tag_list_additional_l = GetModConfigData("strong_clean_
 --local strong_clean_black_tag_list_additional_l = GetModConfigData("strong_clean_black_tag_list_additional_option")
 local strong_clean_half_white_list_additional_l = GetModConfigData("strong_clean_half_white_list_additional_option")
 local strong_clean_strong_clean_list_additional_l = GetModConfigData("strong_clean_strong_clean_list_additional_option")
-
---local use_for_tumbleweed_l = GetModConfigData("use_for_tumbleweed") or false
-local usage_scenario_l = GetModConfigData("usage_scenario") or false
-
-if type(usage_scenario_l) ~= "number" then
-    usage_scenario_l = 1
-end
 local whitelist = {}
 local blacklist = {}
 local whitetag = {}
@@ -159,10 +163,10 @@ end
 
 local cleanmaxnum = { --世界保留数量最大值 堆叠物判断懒得写了 目前按组判断 所以别加可堆叠和可以拿起来的物品
 
-    tumbleweed = { max = checknumber(tumbleweed_maxnum) and tumbleweed_maxnum or -1 },
-    evergreen = { max = checknumber(evergreen_maxnum) and evergreen_maxnum or -1 },
-    evergreen_sparse = { max = checknumber(evergreen_sparse_maxnum) and evergreen_sparse_maxnum or -1 },
-    deciduoustree = { max = checknumber(deciduoustree_maxnum) and deciduoustree_maxnum or -1 },
+    tumbleweed = { max = ConfigNumber("tumbleweed_maxnum", -1) },
+    evergreen = { max = ConfigNumber("evergreen_maxnum", -1) },
+    evergreen_sparse = { max = ConfigNumber("evergreen_sparse_maxnum", -1) },
+    deciduoustree = { max = ConfigNumber("deciduoustree_maxnum", -1) },
     shyerrytree1 = { max = 3 }, --颤栗树
     shyerrytree2 = { max = 2 }, --
     shyerrytree3 = { max = 2 }, --
@@ -391,46 +395,39 @@ if usage_scenario_l == 4 then
     --table.insert(strongcleanlist, "watermelon_oversized_rotten")
 end
 
-if strong_clean_white_list_additional_l and type(strong_clean_white_list_additional_l) == "table" then
-    for k, v in pairs(strong_clean_white_list_additional_l) do
-        table.insert(whitelist, v)
+local function AppendStrings(list, values)
+    if type(values) ~= "table" then
+        return
+    end
+    for _, value in pairs(values) do
+        if type(value) == "string" then
+            table.insert(list, value)
+        end
     end
 end
 
-if strong_clean_black_list_additional_l and type(strong_clean_black_list_additional_l) == "table" then
-    for k, v in pairs(strong_clean_black_list_additional_l) do
-        table.insert(blacklist, v)
-    end
-end
-if strong_clean_white_tag_list_additional_l and type(strong_clean_white_tag_list_additional_l) == "table" then
-    for k, v in pairs(strong_clean_white_tag_list_additional_l) do
-        table.insert(whitetag, v)
-    end
-end
---if strong_clean_black_tag_list_additional_l and type(strong_clean_black_tag_list_additional_l) == "table" then
---    for k, v in pairs(strong_clean_black_tag_list_additional_l) do
---        table.insert(blacktag, v)
---    end
---end
-if strong_clean_half_white_list_additional_l and type(strong_clean_half_white_list_additional_l) == "table" then
-    for k, v in pairs(strong_clean_half_white_list_additional_l) do
-        table.insert(halfwhitelist, v)
-    end
-end
-if strong_clean_strong_clean_list_additional_l and type(strong_clean_strong_clean_list_additional_l) == "table" then
-    for k, v in pairs(strong_clean_strong_clean_list_additional_l) do
-        table.insert(strongcleanlist, v)
-    end
-end
+AppendStrings(whitelist, strong_clean_white_list_additional_l)
+AppendStrings(blacklist, strong_clean_black_list_additional_l)
+AppendStrings(whitetag, strong_clean_white_tag_list_additional_l)
+AppendStrings(halfwhitelist, strong_clean_half_white_list_additional_l)
+AppendStrings(strongcleanlist, strong_clean_strong_clean_list_additional_l)
 
 local function LoadListFromFile(path, list, label)
-    local file, err = io.open(path, "r")
-    if err or file == nil then
+    if io == nil then
+        return
+    end
+    local file = io.open(path, "r")
+    if file == nil then
         return
     end
 
+    local first_line = true
     for line in file:lines() do
-        line = line:gsub("[\r\n]+$", "")
+        if first_line then
+            line = line:gsub("^\239\187\191", "")
+            first_line = false
+        end
+        line = line:gsub("^%s+", ""):gsub("%s+$", "")
         if line ~= "" then
             table.insert(list, line)
             print(label, line)
@@ -455,16 +452,29 @@ for _, v in ipairs(strongcleanlist) do
     end
 end
 
-local function isWhitelist(name)
-    if type(name) ~= "string" then
-        return false
-    end
-    for _, v in ipairs(whitelist) do
-        if strfind(name, v, 1, true) then
+local whitelist_cache = {}
+local blacklist_cache = {}
+local halfwhitelist_cache = {}
+
+local function MatchesAnyKeyword(name, keywords)
+    for i = 1, #keywords do
+        if strfind(name, keywords[i], 1, true) then
             return true
         end
     end
     return false
+end
+
+local function isWhitelist(name)
+    if type(name) ~= "string" then
+        return false
+    end
+    local matched = whitelist_cache[name]
+    if matched == nil then
+        matched = MatchesAnyKeyword(name, whitelist)
+        whitelist_cache[name] = matched
+    end
+    return matched
 end
 
 --是否是X判定
@@ -481,12 +491,12 @@ local function isBlacklist(name)
     if type(name) ~= "string" then
         return false
     end
-    for _, v in ipairs(blacklist) do
-        if strfind(name, v, 1, true) then
-            return true
-        end
+    local matched = blacklist_cache[name]
+    if matched == nil then
+        matched = MatchesAnyKeyword(name, blacklist)
+        blacklist_cache[name] = matched
     end
-    return false
+    return matched
 end
 
 local function isWhiteTag(fabs)
@@ -502,18 +512,21 @@ local function isWhiteTag(fabs)
 end
 
 local function isHalfWhitelist(fabs)
-    if fabs == nil or fabs.prefab == nil then
+    if fabs == nil or type(fabs.prefab) ~= "string" then
         return false
     end
-    local finiteuses = fabs.components ~= nil and fabs.components.finiteuses or nil
-    for _, v in ipairs(halfwhitelist) do
-        if strfind(fabs.prefab, v, 1, true) then
-            if finiteuses ~= nil and finiteuses:GetPercent() < 1 then
-                return true
-            end
-        end
+    local prefab = fabs.prefab
+    local matched = halfwhitelist_cache[prefab]
+    if matched == nil then
+        matched = MatchesAnyKeyword(prefab, halfwhitelist)
+        halfwhitelist_cache[prefab] = matched
     end
-    return false
+    if not matched then
+        return false
+    end
+    local components = fabs.components
+    local finiteuses = components ~= nil and components.finiteuses or nil
+    return finiteuses ~= nil and finiteuses:GetPercent() < 1
 end
 
 local function isFloat(fabs)
@@ -521,12 +534,41 @@ local function isFloat(fabs)
     return floater ~= nil and floater:IsFloating() and fabs.prefab ~= "driftwood_log"
 end
 
-local function WhiteArea(inst)
+local function ShouldCleanGroundItem(v, prefab)
+    return (clean_mode == 0 and not isWhitelist(prefab) and not isWhiteTag(v))
+        or (clean_mode == 1 and isBlacklist(prefab))
+        or isHalfWhitelist(v)
+        or isFloat(v)
+end
+
+local WHITE_AREA_RADIUS_SQ = 4 * 4
+
+local function CollectWhiteAreas()
+    local centers = {}
+    local count = 0
+    for _, v in pairs(GLOBAL.Ents) do
+        local prefab = v.prefab
+        if (prefab == "pirate_stash" or (white_area and prefab == "endtable")) and v.Transform ~= nil then
+            local x, y, z = v.Transform:GetWorldPosition()
+            count = count + 1
+            centers[count] = { x = x, y = y, z = z }
+        end
+    end
+    return centers
+end
+
+local function WhiteArea(inst, centers)
+    if inst.Transform == nil then
+        return false
+    end
+    if centers == nil or #centers == 0 then
+        return true
+    end
     local x, y, z = inst.Transform:GetWorldPosition()
-    local entity_list = TheSim:FindEntities(x, y, z, 4)
-    for _, entity in ipairs(entity_list) do
-        local prefab = entity.prefab
-        if prefab == "pirate_stash" or (white_area and prefab == "endtable") then
+    for i = 1, #centers do
+        local center = centers[i]
+        local dx, dy, dz = x - center.x, y - center.y, z - center.z
+        if dx * dx + dy * dy + dz * dz <= WHITE_AREA_RADIUS_SQ then
             -- 茶几 猴子宝藏
             return false
         end
@@ -537,6 +579,10 @@ end
 local Removesign = {}
 
 local function Positioncheck(v)
+    if v.Transform == nil then
+        v:RemoveTag("RemoveCountOne")
+        return false
+    end
     local x, y, z = v.Transform:GetWorldPosition()
     local sign = Removesign[v]
     if sign ~= nil and sign.x == floor(x) and sign.y == floor(y) then
@@ -546,9 +592,13 @@ local function Positioncheck(v)
     return false
 end
 
+local function IsSecondaryShard()
+    return GLOBAL.TheShard ~= nil and GLOBAL.TheShard:IsSecondary()
+end
+
 local function announce_clean_start()
-    if not GLOBAL.TheShard:IsSecondary() then
-        if lang == "zh" then
+    if not IsSecondaryShard() then
+        if is_zh then
             TheNet:Announce(lightbulb .. "开始清理" .. lightbulb)
         else
             TheNet:Announce(lightbulb .. "Server Cleaning begin" .. lightbulb)
@@ -565,17 +615,17 @@ local function announce_wiped(list, zh_text)
     if next(list) ~= nil then
         for k, v in pairs(list) do
             print("wiped", v, k)
-            if not GLOBAL.TheShard:IsSecondary() then
-                if lang == "zh" then
+            if not IsSecondaryShard() then
+                if is_zh then
                     TheNet:Announce(lightbulb .. zh_text .. v .. " 组/个 " .. k .. lightbulb)
                 else
-                    TheNet:Announce(lightbulb .. "find " .. v .. k .. lightbulb)
+                    TheNet:Announce(lightbulb .. "find " .. v .. " " .. k .. lightbulb)
                 end
             end
         end
         print("Wiping Done!")
-        if not GLOBAL.TheShard:IsSecondary() then
-            if lang == "zh" then
+        if not IsSecondaryShard() then
+            if is_zh then
                 TheNet:Announce(lightbulb .. "服务器清理完毕" .. lightbulb)
             else
                 TheNet:Announce(lightbulb .. "Server Cleaning Done" .. lightbulb)
@@ -602,24 +652,21 @@ end
 local function DoRemove()
     local list = {}
     local Removesign_c = {}
+    local white_centers = CollectWhiteAreas()
     announce_clean_start()
     for _, v in pairs(GLOBAL.Ents) do
         local prefab = v.prefab
         local components = v.components
         if type(prefab) == "string" and components ~= nil and components.inventoryitem ~= nil and components.inventoryitem.owner == nil then
-            if (clean_mode == 0 and not isWhitelist(prefab) and not isWhiteTag(v))
-                    or (clean_mode == 1 and isBlacklist(prefab))
-                    or isHalfWhitelist(v) or isFloat(v) then
-                if WhiteArea(v) then
-                    if v:HasTag("RemoveCountOne") and Positioncheck(v) then
-                        local displayname = v.name or ""
-                        v:Remove()
-                        add_wiped(list, displayname .. "  " .. prefab)
-                    else
-                        v:AddTag("RemoveCountOne")
-                        local x, y, z = v.Transform:GetWorldPosition()
-                        Removesign_c[v] = { x = floor(x), y = floor(y) }
-                    end
+            if ShouldCleanGroundItem(v, prefab) and WhiteArea(v, white_centers) then
+                if v:HasTag("RemoveCountOne") and Positioncheck(v) then
+                    local displayname = v.name or ""
+                    v:Remove()
+                    add_wiped(list, displayname .. "  " .. prefab)
+                else
+                    v:AddTag("RemoveCountOne")
+                    local x, y, z = v.Transform:GetWorldPosition()
+                    Removesign_c[v] = { x = floor(x), y = floor(y) }
                 end
             end
         end
@@ -653,7 +700,6 @@ local function AutoDoRemove()
     local list = {}
     local countList = {}
     local Removesign_c = {}
-    announce_clean_start()
     local ents_copy = {}
     local ents_num = 0
     for _, v in pairs(GLOBAL.Ents) do
@@ -664,40 +710,41 @@ local function AutoDoRemove()
         return
     end
 
+    local white_centers = CollectWhiteAreas()
+    announce_clean_start()
     local sleep_time = min(0.01, 60 / ents_num)
     for _, v in ipairs(ents_copy) do
-        local max_clean = false
         local prefab = v.prefab
-        if type(prefab) == "string" then
-            local max_entry = cleanmaxnum[prefab]
-            if max_entry ~= nil then
-                local count = (countList[prefab] or 0) + 1
-                countList[prefab] = count
-                if max_entry.max >= 0 and count > max_entry.max then
-                    max_clean = true
-                end
-            end
-
-            local strong_clean = isStrongcleanlist(prefab)
+        if type(prefab) == "string" and v:IsValid() then
             local components = v.components
-            local inventoryitem_v = components ~= nil and components.inventoryitem ~= nil and components.inventoryitem.owner == nil
-            if v:IsValid() and (inventoryitem_v or strong_clean or max_clean) then
-                local should_clean = strong_clean or max_clean
-                        or (clean_mode == 0 and not isWhitelist(prefab) and not isWhiteTag(v))
-                        or (clean_mode == 1 and isBlacklist(prefab))
-                        or isHalfWhitelist(v)
-                        or isFloat(v)
-                if should_clean and WhiteArea(v) then
-                    if max_clean or (v:HasTag("RemoveCountOne") and (strong_clean or Positioncheck(v))) then
-                        local displayname = v.name or ""
-                        v:Remove()
-                        add_wiped(list, displayname .. "  " .. prefab)
-                        Sleep(sleep_time)
-                    else
-                        v:AddTag("RemoveCountOne")
-                        if not strong_clean then
-                            local x, y, z = v.Transform:GetWorldPosition()
-                            Removesign_c[v] = { x = floor(x), y = floor(y) }
+            local inventoryitem = components ~= nil and components.inventoryitem or nil
+            --玩家背包/容器内的物品与计数无关，避免被误清理
+            if inventoryitem == nil or inventoryitem.owner == nil then
+                local strong_clean = isStrongcleanlist(prefab)
+                local max_clean = false
+                local max_entry = cleanmaxnum[prefab]
+                if max_entry ~= nil then
+                    local count = (countList[prefab] or 0) + 1
+                    countList[prefab] = count
+                    if max_entry.max >= 0 and count > max_entry.max then
+                        max_clean = true
+                    end
+                end
+
+                if inventoryitem ~= nil or strong_clean or max_clean then
+                    local should_clean = strong_clean or max_clean or ShouldCleanGroundItem(v, prefab)
+                    if should_clean and WhiteArea(v, white_centers) then
+                        if max_clean or (v:HasTag("RemoveCountOne") and (strong_clean or Positioncheck(v))) then
+                            local displayname = v.name or ""
+                            v:Remove()
+                            add_wiped(list, displayname .. "  " .. prefab)
+                            Sleep(sleep_time)
+                        else
+                            v:AddTag("RemoveCountOne")
+                            if not strong_clean then
+                                local x, y, z = v.Transform:GetWorldPosition()
+                                Removesign_c[v] = { x = floor(x), y = floor(y) }
+                            end
                         end
                     end
                 end
@@ -708,63 +755,34 @@ local function AutoDoRemove()
     announce_wiped(list, "清理发现 ")
 end
 
--- local function WorldPeriodicRemove(inst)
---  if not GLOBAL.TheWorld:HasTag("cave") and GLOBAL.TheWorld.ismastersim then
---         inst:DoTaskInTime(.5, function(inst)
---          inst:ListenForEvent("cycleschanged", function()
---              local count_days = GLOBAL.TheWorld.state.cycles / checkingdays
---              if math.floor(count_days) == count_days then --默认每20天检查一次
---                     local do_remove = StartThread(function() DoRemove() end)
---                     local do_sremove = StartThread(function() DoStrongRemove() end)
---              end
---          end)
---         end)
---  end
--- end
-
--- local function CavePeriodicRemove(inst)
---  if GLOBAL.TheWorld:HasTag("cave") and GLOBAL.TheWorld.ismastersim then
---         inst:DoTaskInTime(.5, function(inst)
---          inst:ListenForEvent("cycleschanged", function()
---              local count_days = GLOBAL.TheWorld.state.cycles / checkingdays
---              if math.floor(count_days) == count_days then --默认每20天检查一次
---                     local do_remove = StartThread(function() DoRemove() end)
---                     local do_sremove = StartThread(function() DoStrongRemove() end)
---              end
---          end)
---         end)
---  end
--- end
-
--- AddPrefabPostInit("forest", WorldPeriodicRemove)
--- AddPrefabPostInit("cave", CavePeriodicRemove)
-
 local function WorldRemove(inst)
-    if GLOBAL.TheWorld ~= nil and GLOBAL.TheWorld.ismastersim then
-        inst:DoTaskInTime(0.5, function()
-            inst:ListenForEvent("cycleschanged", function()
-                local count_days = GLOBAL.TheWorld.state.cycles / checkingdays
-                if floor(count_days) == count_days then
-                    --默认每20天检查一次
-                    StartThread(AutoDoRemove)
-                end
-            end)
-        end)
+    if not inst.ismastersim then
+        return
     end
+    inst:DoTaskInTime(0.5, function()
+        inst:ListenForEvent("cycleschanged", function()
+            local count_days = inst.state.cycles / checkingdays
+            if floor(count_days) == count_days then
+                --默认每20天检查一次
+                StartThread(AutoDoRemove)
+            end
+        end)
+    end)
 end
 
 AddPrefabPostInit("world", WorldRemove)
 
 --添加手动清理的功能
 GLOBAL.DoRemove = DoRemove
+GLOBAL.DoClean = DoRemove
 GLOBAL.CLX = DoRemoveX
 GLOBAL.DoStrongRemove = DoStrongRemove
 
 --For Boat
 
-if GetModConfigData("boat_clean") then
-
-    local boat_delete_time = GetModConfigData("boat_clean") * 480
+local boat_clean_days = ConfigNumber("boat_clean", 0)
+if boat_clean_days > 0 then
+    local boat_delete_time = boat_clean_days * 480
 
     local function GetPlayersOnBoat(inst)
         local platform = inst.components ~= nil and inst.components.walkableplatform or nil

@@ -508,7 +508,7 @@ end
 
 --强力清理
 if GetModConfigData("strong_leaner_switch") then
-    modimport("scripts/strongclean_main.lua")
+    modimport("modules/strongclean/main.lua")
 end
 
 --反作弊
