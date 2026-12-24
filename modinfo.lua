@@ -69,87 +69,21 @@ local function AddOptionHeader(header)
 end
 
 local function AddConfigOption(name, label, hover, options, default, client)
-    local config = {
-        name = name or "",
-        label = label or "",
-        hover = hover or "",
-        options = options or { { description = "", data = 0 } },
-        default = default == nil and 0 or default
-    }
+    local config = { name = name or "", label = label or "", hover = hover or "", options = options or { { description = "", data = 0 } }, default = default == nil and 0 or default }
     if client then -- client：各客户端使用本地配置，不随服务器同步
         config.client = true
     end
     return config
 end
 
-local tumbleweed_item_rates_options = {
-    { description = "无", data = false, },
-    { description = "10000", data = 10000, },
-    { description = "1000", data = 1000, },
-    { description = "100", data = 100, },
-    { description = "10", data = 10, },
-    { description = "8", data = 8, },
-    { description = "5", data = 5, },
-    { description = "3", data = 3, },
-    { description = "2", data = 2, },
-    { description = "1", data = 1, },
-    { description = "0.8", data = 0.8, },
-    { description = "0.5", data = 0.5, },
-    { description = "0.3", data = 0.3, },
-    { description = "0.2", data = 0.2, },
-    { description = "0.1", data = 0.1, },
-    { description = "0.05", data = 0.05, },
-    { description = "0.01", data = 0.01, },
-    { description = "0.001", data = 0.001, },
-}
-local tumbleweed_item_multiple_options = {
-    { description = "无", data = false, },
-    { description = "1000倍", data = 1000, },
-    { description = "100倍", data = 100, },
-    { description = "10倍", data = 10, },
-    { description = "8倍", data = 8, },
-    { description = "5倍", data = 5, },
-    { description = "3倍", data = 3, },
-    { description = "2倍", data = 2, },
-    { description = "默认", data = 1, },
-    { description = "0.8倍", data = 0.8, },
-    { description = "0.5倍", data = 0.5, },
-    { description = "0.3倍", data = 0.3, },
-    { description = "0.2倍", data = 0.2, },
-    { description = "0.1倍", data = 0.1, },
-    { description = "0.01倍", data = 0.01, },
-    { description = "0.001倍", data = 0.001, },
-}
+local tumbleweed_item_rates_options = { { description = "无", data = false }, { description = "10000", data = 10000 }, { description = "1000", data = 1000 }, { description = "100", data = 100 }, { description = "10", data = 10 }, { description = "8", data = 8 }, { description = "5", data = 5 }, { description = "3", data = 3 }, { description = "2", data = 2 }, { description = "1", data = 1 }, { description = "0.8", data = 0.8 }, { description = "0.5", data = 0.5 }, { description = "0.3", data = 0.3 }, { description = "0.2", data = 0.2 }, { description = "0.1", data = 0.1 }, { description = "0.05", data = 0.05 }, { description = "0.01", data = 0.01 }, { description = "0.001", data = 0.001 } }
+local tumbleweed_item_multiple_options = { { description = "无", data = false }, { description = "1000倍", data = 1000 }, { description = "100倍", data = 100 }, { description = "10倍", data = 10 }, { description = "8倍", data = 8 }, { description = "5倍", data = 5 }, { description = "3倍", data = 3 }, { description = "2倍", data = 2 }, { description = "默认", data = 1 }, { description = "0.8倍", data = 0.8 }, { description = "0.5倍", data = 0.5 }, { description = "0.3倍", data = 0.3 }, { description = "0.2倍", data = 0.2 }, { description = "0.1倍", data = 0.1 }, { description = "0.01倍", data = 0.01 }, { description = "0.001倍", data = 0.001 } }
 
-local disappear_magic = {
-    { description = "永久消失不见", data = -1, hover = "整个存档全程消失不见" },
-    { description = "不限制", data = 0, hover = "不消失" },
-    { description = "前20天消失不见", data = 20, hover = "20天后可以出现在世界上" },
-    { description = "前30天消失不见", data = 30, hover = "30天后可以出现在世界上" },
-    { description = "前50天消失不见", data = 50, hover = "50天后可以出现在世界上" },
-    { description = "前100天消失不见", data = 100, hover = "100天后可以出现在世界上" },
-    { description = "前200天消失不见", data = 200, hover = "200天后可以出现在世界上" },
-    { description = "前300天消失不见", data = 300, hover = "300天后可以出现在世界上" },
-    { description = "前500天消失不见", data = 500, hover = "500天后可以出现在世界上" },
-    { description = "前1000天消失不见", data = 1000, hover = "1000天后可以出现在世界上" },
-    { description = "前2000天消失不见", data = 2000, hover = "2000天后可以出现在世界上" },
-    { description = "前3000天消失不见", data = 3000, hover = "3000天后可以出现在世界上" },
-    { description = "前5000天消失不见", data = 5000, hover = "5000天后可以出现在世界上" },
-    { description = "前10000天消失不见", data = 10000, hover = "10000天后可以出现在世界上" },
-    { description = "前20000天消失不见", data = 20000, hover = "20000天后可以出现在世界上" },
-    { description = "前30000天消失不见", data = 30000, hover = "30000天后可以出现在世界上" },
-    { description = "前50000天消失不见", data = 50000, hover = "50000天后可以出现在世界上" },
-}
+local disappear_magic = { { description = "永久消失不见", data = -1, hover = "整个存档全程消失不见" }, { description = "不限制", data = 0, hover = "不消失" }, { description = "前20天消失不见", data = 20, hover = "20天后可以出现在世界上" }, { description = "前30天消失不见", data = 30, hover = "30天后可以出现在世界上" }, { description = "前50天消失不见", data = 50, hover = "50天后可以出现在世界上" }, { description = "前100天消失不见", data = 100, hover = "100天后可以出现在世界上" }, { description = "前200天消失不见", data = 200, hover = "200天后可以出现在世界上" }, { description = "前300天消失不见", data = 300, hover = "300天后可以出现在世界上" }, { description = "前500天消失不见", data = 500, hover = "500天后可以出现在世界上" }, { description = "前1000天消失不见", data = 1000, hover = "1000天后可以出现在世界上" }, { description = "前2000天消失不见", data = 2000, hover = "2000天后可以出现在世界上" }, { description = "前3000天消失不见", data = 3000, hover = "3000天后可以出现在世界上" }, { description = "前5000天消失不见", data = 5000, hover = "5000天后可以出现在世界上" }, { description = "前10000天消失不见", data = 10000, hover = "10000天后可以出现在世界上" }, { description = "前20000天消失不见", data = 20000, hover = "20000天后可以出现在世界上" }, { description = "前30000天消失不见", data = 30000, hover = "30000天后可以出现在世界上" }, { description = "前50000天消失不见", data = 50000, hover = "50000天后可以出现在世界上" } }
 
-local optionsYesNo = {
-    { description = "是(Yes)", data = true },
-    { description = "否(No)", data = false },
-}
+local optionsYesNo = { { description = "是(Yes)", data = true }, { description = "否(No)", data = false } }
 
-local optionsEnableDisable = {
-    { description = "禁用(disable)", data = true },
-    { description = "启用(enable)", data = false },
-}
+local optionsEnableDisable = { { description = "禁用(disable)", data = true }, { description = "启用(enable)", data = false } }
 local KEY_F1 = 282
 local KEY_F2 = 283
 local KEY_F3 = 284
@@ -171,16 +105,7 @@ local MOUSEBUTTON_SCROLLDOWN = 1004
 local MOUSEBUTTON_Button4 = 1005
 local MOUSEBUTTON_Button5 = 1006
 
-local INPUTS = {
-    -- Mouse controls
-    [1000] = "\238\132\128", --"Left Mouse Button",
-    [1001] = "\238\132\129", --"Right Mouse Button",
-    [1002] = "\238\132\130", --"Middle Mouse Button",
-    [1003] = "\238\132\133", --"Mouse Scroll Up",
-    [1004] = "\238\132\134", --"Mouse Scroll Down",
-    [1005] = "\238\132\131", --"Mouse Button 4",
-    [1006] = "\238\132\132" --"Mouse Button 5",
-}
+local INPUTS = { [1000] = "\238\132\128", [1001] = "\238\132\129", [1002] = "\238\132\130", [1003] = "\238\132\133", [1004] = "\238\132\134", [1005] = "\238\132\131", [1006] = "\238\132\132" }
 
 local Enable, Disable
 local Cookpots_label, Cookpots_hover, Other_item_label, Other_item_hover, Professionalchef_label, Professionalchef_hover
@@ -248,127 +173,14 @@ end
 
 local Language_cn = (locale == "zh" or locale == "zht" or locale == "zhr") and true or false;
 
-local config = {
-    template = function()
-        return {
-            name = "",
-            label = "",
-            hover = "",
-            options = {
-                {
-                    description = "",
-                    hover = "",
-                    data = "0"
-                }
-            },
-            default = "0"
-        }
-    end,
-    addBlockLabel = function(label)
-        return {
-            name = "",
-            label = label or "",
-            hover = "",
-            options = {
-                {
-                    description = "",
-                    hover = "",
-                    data = "0"
-                }
-            },
-            default = "0"
-        }
-    end,
-    option = function(description, data, hover)
-        return {
-            description = description or "",
-            data = data,
-            hover = hover or ""
-        };
-    end,
-    OPEN = Language_cn and "开启" or "Open",
-    CLOSE = Language_cn and "关闭" or "Close",
-}
+local config = { template = function() return { name = "", label = "", hover = "", options = { { description = "", hover = "", data = "0" } }, default = "0" } end, addBlockLabel = function(label) return { name = "", label = label or "", hover = "", options = { { description = "", hover = "", data = "0" } }, default = "0" } end, option = function(description, data, hover) return { description = description or "", data = data, hover = hover or "" }; end, OPEN = Language_cn and "开启" or "Open", CLOSE = Language_cn and "关闭" or "Close", }
 local option = config.option;
 
-local options_for_slots_bg = {
-    { description = "-20", data = -20 },
-    { description = "-19", data = -19 },
-    { description = "-18", data = -18 },
-    { description = "-17", data = -17 },
-    { description = "-16", data = -16 },
-    { description = "-15", data = -15 },
-    { description = "-14", data = -14 },
-    { description = "-13", data = -13 },
-    { description = "-12", data = -12 },
-    { description = "-11", data = -11 },
-    { description = "-10", data = -10 },
-    { description = "-9", data = -9 },
-    { description = "-8", data = -8 },
-    { description = "-7", data = -7 },
-    { description = "-6", data = -6 },
-    { description = "-5", data = -5 },
-    { description = "-4", data = -4 },
-    { description = "-3", data = -3 },
-    { description = "-2", data = -2 },
-    { description = "-1", data = -1 },
-    { description = "0", data = 0 },
-    { description = "1", data = 1 },
-    { description = "2", data = 2 },
-    { description = "3", data = 3 },
-    { description = "4", data = 4 },
-    { description = "5", data = 5 },
-    { description = "6", data = 6 },
-    { description = "7", data = 7 },
-    { description = "8", data = 8 },
-    { description = "9", data = 9 },
-    { description = "10", data = 10 },
-    { description = "11", data = 11 },
-    { description = "12", data = 12 },
-    { description = "13", data = 13 },
-    { description = "14", data = 14 },
-    { description = "15", data = 15 },
-    { description = "16", data = 16 },
-    { description = "17", data = 17 },
-    { description = "18", data = 18 },
-    { description = "19", data = 19 },
-    { description = "20", data = 20 },
-}
+local options_for_slots_bg = { { description = "-20", data = -20 }, { description = "-19", data = -19 }, { description = "-18", data = -18 }, { description = "-17", data = -17 }, { description = "-16", data = -16 }, { description = "-15", data = -15 }, { description = "-14", data = -14 }, { description = "-13", data = -13 }, { description = "-12", data = -12 }, { description = "-11", data = -11 }, { description = "-10", data = -10 }, { description = "-9", data = -9 }, { description = "-8", data = -8 }, { description = "-7", data = -7 }, { description = "-6", data = -6 }, { description = "-5", data = -5 }, { description = "-4", data = -4 }, { description = "-3", data = -3 }, { description = "-2", data = -2 }, { description = "-1", data = -1 }, { description = "0", data = 0 }, { description = "1", data = 1 }, { description = "2", data = 2 }, { description = "3", data = 3 }, { description = "4", data = 4 }, { description = "5", data = 5 }, { description = "6", data = 6 }, { description = "7", data = 7 }, { description = "8", data = 8 }, { description = "9", data = 9 }, { description = "10", data = 10 }, { description = "11", data = 11 }, { description = "12", data = 12 }, { description = "13", data = 13 }, { description = "14", data = 14 }, { description = "15", data = 15 }, { description = "16", data = 16 }, { description = "17", data = 17 }, { description = "18", data = 18 }, { description = "19", data = 19 }, { description = "20", data = 20 } }
 
-local mod_restart_cd_options = {
-    { description = "无", data = 0, hover = "无限使用" },
-    { description = "1", data = 1, hover = "1 分钟" },
-    { description = "2", data = 2, hover = "2 分钟" },
-    { description = "4", data = 4, hover = "4 分钟" },
-    { description = "8", data = 8, hover = "8 分钟" },
-    { description = "12", data = 12, hover = "12 分钟(一天半)" },
-    { description = "2天", data = 16, hover = "16 分钟(2天)" },
-    { description = "3天", data = 24, hover = "24 分钟(3天)" },
-    { description = "4天", data = 32, hover = "32 分钟(4天)" },
-}
+local mod_restart_cd_options = { { description = "无", data = 0, hover = "无限使用" }, { description = "1", data = 1, hover = "1 分钟" }, { description = "2", data = 2, hover = "2 分钟" }, { description = "4", data = 4, hover = "4 分钟" }, { description = "8", data = 8, hover = "8 分钟" }, { description = "12", data = 12, hover = "12 分钟(一天半)" }, { description = "2天", data = 16, hover = "16 分钟(2天)" }, { description = "3天", data = 24, hover = "24 分钟(3天)" }, { description = "4天", data = 32, hover = "32 分钟(4天)" } }
 
-local light_bottle_options = {
-    { description = "0.1", data = 0.1 },
-    { description = "0.5", data = 0.5 },
-    { description = "1", data = 1 },
-    { description = "2", data = 2 },
-    { description = "3", data = 3 },
-    { description = "4", data = 4 },
-    { description = "5", data = 5 },
-    { description = "6", data = 6 },
-    { description = "7", data = 7 },
-    { description = "8", data = 8 },
-    { description = "9", data = 9 },
-    { description = "10", data = 10 },
-    { description = "15", data = 15 },
-    { description = "20", data = 20 },
-    { description = "25", data = 25 },
-    { description = "30", data = 30 },
-    { description = "35", data = 35 },
-    { description = "40", data = 40 },
-    { description = "45", data = 45 },
-    { description = "50", data = 50 },
-}
+local light_bottle_options = { { description = "0.1", data = 0.1 }, { description = "0.5", data = 0.5 }, { description = "1", data = 1 }, { description = "2", data = 2 }, { description = "3", data = 3 }, { description = "4", data = 4 }, { description = "5", data = 5 }, { description = "6", data = 6 }, { description = "7", data = 7 }, { description = "8", data = 8 }, { description = "9", data = 9 }, { description = "10", data = 10 }, { description = "15", data = 15 }, { description = "20", data = 20 }, { description = "25", data = 25 }, { description = "30", data = 30 }, { description = "35", data = 35 }, { description = "40", data = 40 }, { description = "45", data = 45 }, { description = "50", data = 50 } }
 ------------------------------------
 ---自定义禁用角色 table start
 ------------------------------------
@@ -544,40 +356,10 @@ for i = 1, 15 do
     choice_lighttime[i] = { description = i * 2, data = i * 2 }
 end
 
-local character_word_forbidden = {
-    ["210101"] = { "aria", "elaina", "yuki", "kurumi", "xxx3", "xxx_wuma", },
-    ["210102"] = { "aria", "elaina", "yuki", "kurumi", "xxx3", "xxx_wuma", },
-}
+local character_word_forbidden = { ["210101"] = { "aria", "elaina", "yuki", "kurumi", "xxx3", "xxx_wuma" }, ["210102"] = { "aria", "elaina", "yuki", "kurumi", "xxx3", "xxx_wuma" } }
 
-local sleeping_buff_hp_options = {
-    { description = "-50%", data = 0.5 },
-    { description = "系统默认", data = false },
-    { description = "2x", data = 2 },
-    { description = "3x", data = 3 },
-    { description = "4x", data = 4 },
-    { description = "5x", data = 5 },
-    { description = "6x", data = 6 },
-    { description = "8x", data = 8 },
-    { description = "10x", data = 10 },
-    { description = "20x", data = 20 },
-    { description = "30x", data = 30 },
-    { description = "50x", data = 50 },
-    { description = "80x", data = 80 },
-    { description = "100x", data = 100 },
-    { description = "无限", data = "Infinite", hover = "无限耐久" },
-    --{description = "系统默认", data = false},
-}
-local clean_num_options = {
-    { description = "No(不检查数量)", data = false, hover = "" },
-    { description = "50", data = 50, hover = "" },
-    { description = "100", data = 100, hover = "" },
-    { description = "120", data = 120, hover = "" },
-    { description = "150", data = 150, hover = "" },
-    { description = "200", data = 200, hover = "" },
-    { description = "300", data = 300, hover = "" },
-    { description = "500", data = 500, hover = "" },
-    { description = "1000", data = 1000, hover = "" },
-}
+local sleeping_buff_hp_options = { { description = "-50%", data = 0.5 }, { description = "系统默认", data = false }, { description = "2x", data = 2 }, { description = "3x", data = 3 }, { description = "4x", data = 4 }, { description = "5x", data = 5 }, { description = "6x", data = 6 }, { description = "8x", data = 8 }, { description = "10x", data = 10 }, { description = "20x", data = 20 }, { description = "30x", data = 30 }, { description = "50x", data = 50 }, { description = "80x", data = 80 }, { description = "100x", data = 100 }, { description = "无限", data = "Infinite", hover = "无限耐久" } }
+local clean_num_options = { { description = "No(不检查数量)", data = false, hover = "" }, { description = "50", data = 50, hover = "" }, { description = "100", data = 100, hover = "" }, { description = "120", data = 120, hover = "" }, { description = "150", data = 150, hover = "" }, { description = "200", data = 200, hover = "" }, { description = "300", data = 300, hover = "" }, { description = "500", data = 500, hover = "" }, { description = "1000", data = 1000, hover = "" } }
 local strong_clean_white_list_additional = {}
 local strong_clean_black_list_additional = {}
 local strong_clean_white_tag_list_additional = {}
@@ -953,23 +735,8 @@ configuration_options[#configuration_options + 1] = AddConfigOption("reset_h", "
                                                                                                          { description = "3秒", data = 3 },
                                                                                                          { description = "5秒", data = 4 }, }, 0)
 ---物品查找高亮(提取自 Show Me 模组)
-local item_highlight_color_options = {
-    { description = "0%", data = 0, },
-    { description = "10%", data = 0.1, },
-    { description = "20%", data = 0.2, },
-    { description = "30%", data = 0.3, },
-    { description = "40%", data = 0.4, },
-    { description = "50%", data = 0.5, },
-    { description = "60%", data = 0.6, },
-    { description = "70%", data = 0.7, },
-    { description = "80%", data = 0.8, },
-    { description = "90%", data = 0.9, },
-    { description = "100%", data = 1, },
-}
-local item_highlight_toggle_options = {
-    { description = "关闭", data = false },
-    { description = "开启", data = true },
-}
+local item_highlight_color_options = { { description = "0%", data = 0 }, { description = "10%", data = 0.1 }, { description = "20%", data = 0.2 }, { description = "30%", data = 0.3 }, { description = "40%", data = 0.4 }, { description = "50%", data = 0.5 }, { description = "60%", data = 0.6 }, { description = "70%", data = 0.7 }, { description = "80%", data = 0.8 }, { description = "90%", data = 0.9 }, { description = "100%", data = 1 } }
+local item_highlight_toggle_options = { { description = "关闭", data = false }, { description = "开启", data = true } }
 
 configuration_options[#configuration_options + 1] = AddOptionHeader("物品查找高亮")
 configuration_options[#configuration_options + 1] = AddOption("item_highlight_switch", "总开关", "是否开启物品查找高亮功能", false)
@@ -2075,29 +1842,7 @@ local function ShowMeConfigOption(name, label, hover, options, default, client)
 end
 
 -- live_config = true：支持游戏内实时修改（/showme 面板只显示带此标记的配置项）
-local showme_options = {
-    ShowMeSkipSpace("信息控制"),
-    ShowMeConfigOption("language", "语言 Language", "", { { description = "自动", data = "auto", hover = "检测语言包" }, { description = "简体中文", data = "chs", hover = "简体中文" }, { description = "繁体中文", data = "cht", hover = "繁体中文" }, { description = "English", data = "en", hover = "English" } }, "auto", true),
-    ShowMeConfigOption("show_food_stats_style", "食物属性样式", "", { { description = "详细", data = 1, hover = "饥饿: +12.5 / 精神: -10 / 生命: +3" }, { description = "简洁", data = 2, hover = "+12.5 / -10 / +3" } }, 1, true),
-    ShowMeConfigOption("show_food_stats_order", "食物属性顺序", "", { { description = "标准", data = 1, hover = "饥饿 / 精神 / 生命" }, { description = "生命优先", data = 2, hover = "生命 / 饥饿 / 精神" } }, 1, true),
-    ShowMeConfigOption("show_perish_estimate", "预计腐烂", "显示物品的腐烂预测，不影响宠物饥饿倒计时和生物寿命", { { description = "关闭", data = 0, hover = "否" }, { description = "开启", data = 1, hover = "是" }, { description = "禁止", data = 2, hover = showme_forbid_hover } }, 1),
-    ShowMeConfigOption("perish_style", "食物腐烂样式", "不新鲜于: 0.1 天( 0.3 天)", { { description = "总天数", data = 0, hover = "预计腐烂: 0.3 天" }, { description = "阶段", data = 1, hover = "不新鲜于：0.1 天" }, { description = "两者", data = 2, hover = "不新鲜于: 0.1 天( 0.3 天)" } }, 2, true),
-    ShowMeConfigOption("show_food_ingredient_units", "显示食物单位", "显示食物单位，比如肉类、蔬菜类、水果类！", { { description = "关闭", data = 0, hover = "否" }, { description = "开启", data = 1, hover = "是" }, { description = "禁止", data = 2, hover = showme_forbid_hover } }, 1),
-    ShowMeConfigOption("show_tool_remaining_uses", "显示工具剩余次数", "", { { description = "关闭", data = 0, hover = "否" }, { description = "开启", data = 1, hover = "是" }, { description = "禁止", data = 2, hover = showme_forbid_hover } }, 1),
-    ShowMeConfigOption("show_fertilizer_values", "显示肥料值", "", { { description = "关闭/禁止", data = false, hover = showme_forbid_hover }, { description = "详细", data = 1, hover = "催长剂: 8 / 堆肥: 8 / 粪肥: 32" }, { description = "简洁", data = 2, hover = "肥料: 8 / 8 / 32" } }, 1),
-    ShowMeConfigOption("display_hp", "显示血量", "", { { description = "自动", data = -1, hover = "取决于安装的模组" }, { description = "关闭", data = 0, hover = "鼠标指针查看生物将不显示血量" }, { description = "开启", data = 1, hover = "显示鼠标指针下的生物血量" }, { description = "禁止", data = 2, hover = showme_forbid_hover } }, 1),
-    ShowMeConfigOption("show_equipment_fuel_time", "穿戴装备耐久时间", "", { { description = "关闭/禁止", data = false, hover = showme_forbid_hover }, { description = "时间", data = 1, hover = "耐久: 1:19" }, { description = "天数", data = 2, hover = "耐久: 6.8 天" }, { description = "两者", data = 3, hover = "耐久: 3:59 ( 0.5 天 )" } }, 3),
-    ShowMeConfigOption("show_fuel", "物品燃料值", "显示物品的燃料值和火堆的燃烧效率", { { description = "关闭/禁止", data = false, hover = showme_forbid_hover }, { description = "开启", data = true, hover = "燃料值: 0:30" } }, true),
-    ShowMeConfigOption("show_planar_resist", "显示位面抵抗", "显示武器对位面抵抗目标的伤害，以及生物是否拥有位面抵抗", { { description = "关闭/禁止", data = false, hover = showme_forbid_hover }, { description = "开启", data = true, hover = "攻击力: 68 ( 位抗: 41.3 )" } }, true),
-    ShowMeConfigOption("show_crop_stress", "农作物状态显示", "例如缺肥料、水分、家族、有杂草等，成长计时不受影响。\n只有服务器选择「禁止」才会对所有玩家隐藏作物状态", { { description = "开启", data = 2 }, { description = "需园艺装备或沃姆伍德", data = 1, hover = "需装备耕作先驱帽/园艺帽或选择沃姆伍德才能查看。服务器选此档时玩家仍可「开启」直接查看" }, { description = "关闭", data = 0 }, { description = "禁止", data = 3, hover = showme_forbid_hover } }, 2),
-    ShowMeConfigOption("show_bundle_contents", "显示捆绑包内容", "", { { description = "开启", data = 1 }, { description = "关闭/禁止", data = 0, hover = showme_forbid_hover } }, 1),
-    ShowMeConfigOption("show_itemmimic", "显示拟态信息", "显示拟态物品的显形倒计时及暂停状态", { { description = "关闭/禁止", data = false, hover = showme_forbid_hover }, { description = "开启", data = true, hover = "拟态显形: 0:30" } }, true),
-    ShowMeConfigOption("show_klaus_sack_loot", "显示赃物袋重要战利品", "显示赃物袋中已生成的重要战利品。默认关闭；服务器设为禁止时，所有客户端均无法查看", { { description = "关闭", data = 0 }, { description = "开启", data = 1 }, { description = "禁止", data = 2, hover = showme_forbid_hover } }, 0),
-    ShowMeConfigOption("show_weight", "显示鱼、巨大作物的重量", "显示鱼和巨大作物的重量及其在重量范围中的百分比。默认关闭；服务器设为禁止时，所有客户端均无法查看", { { description = "关闭", data = 0 }, { description = "开启", data = 1 }, { description = "禁止", data = 2, hover = showme_forbid_hover } }, 0),
-    ShowMeSkipSpace("显示其它项"),
-    AddConfigOption("Show_range", "覆盖范围显示", "显示避雷针、高树的覆盖范围", { { description = "关闭", data = false, hover = "" }, { description = "开启", data = true, hover = "使用有问题就关掉吧" } }, true),
-    AddConfigOption("Show_naughtiness", "淘气值显示", "显示玩家的淘气值\n如果开启了【综合状态显示】模组，淘气值将显示在它的小部件里，否则在人物头顶说出淘气值", { { description = "关闭", data = false }, { description = "开启", data = true, hover = "使用有问题就关掉吧" } }, true),
-}
+local showme_options = { ShowMeSkipSpace("信息控制"), ShowMeConfigOption("language", "语言 Language", "", { { description = "自动", data = "auto", hover = "检测语言包" }, { description = "简体中文", data = "chs", hover = "简体中文" }, { description = "繁体中文", data = "cht", hover = "繁体中文" }, { description = "English", data = "en", hover = "English" } }, "auto", true), ShowMeConfigOption("show_food_stats_style", "食物属性样式", "", { { description = "详细", data = 1, hover = "饥饿: +12.5 / 精神: -10 / 生命: +3" }, { description = "简洁", data = 2, hover = "+12.5 / -10 / +3" } }, 1, true), ShowMeConfigOption("show_food_stats_order", "食物属性顺序", "", { { description = "标准", data = 1, hover = "饥饿 / 精神 / 生命" }, { description = "生命优先", data = 2, hover = "生命 / 饥饿 / 精神" } }, 1, true), ShowMeConfigOption("show_perish_estimate", "预计腐烂", "显示物品的腐烂预测，不影响宠物饥饿倒计时和生物寿命", { { description = "关闭", data = 0, hover = "否" }, { description = "开启", data = 1, hover = "是" }, { description = "禁止", data = 2, hover = showme_forbid_hover } }, 1), ShowMeConfigOption("perish_style", "食物腐烂样式", "不新鲜于: 0.1 天( 0.3 天)", { { description = "总天数", data = 0, hover = "预计腐烂: 0.3 天" }, { description = "阶段", data = 1, hover = "不新鲜于：0.1 天" }, { description = "两者", data = 2, hover = "不新鲜于: 0.1 天( 0.3 天)" } }, 2, true), ShowMeConfigOption("show_food_ingredient_units", "显示食物单位", "显示食物单位，比如肉类、蔬菜类、水果类！", { { description = "关闭", data = 0, hover = "否" }, { description = "开启", data = 1, hover = "是" }, { description = "禁止", data = 2, hover = showme_forbid_hover } }, 1), ShowMeConfigOption("show_tool_remaining_uses", "显示工具剩余次数", "", { { description = "关闭", data = 0, hover = "否" }, { description = "开启", data = 1, hover = "是" }, { description = "禁止", data = 2, hover = showme_forbid_hover } }, 1), ShowMeConfigOption("show_fertilizer_values", "显示肥料值", "", { { description = "关闭/禁止", data = false, hover = showme_forbid_hover }, { description = "详细", data = 1, hover = "催长剂: 8 / 堆肥: 8 / 粪肥: 32" }, { description = "简洁", data = 2, hover = "肥料: 8 / 8 / 32" } }, 1), ShowMeConfigOption("display_hp", "显示血量", "", { { description = "自动", data = -1, hover = "取决于安装的模组" }, { description = "关闭", data = 0, hover = "鼠标指针查看生物将不显示血量" }, { description = "开启", data = 1, hover = "显示鼠标指针下的生物血量" }, { description = "禁止", data = 2, hover = showme_forbid_hover } }, 1), ShowMeConfigOption("show_equipment_fuel_time", "穿戴装备耐久时间", "", { { description = "关闭/禁止", data = false, hover = showme_forbid_hover }, { description = "时间", data = 1, hover = "耐久: 1:19" }, { description = "天数", data = 2, hover = "耐久: 6.8 天" }, { description = "两者", data = 3, hover = "耐久: 3:59 ( 0.5 天 )" } }, 3), ShowMeConfigOption("show_fuel", "物品燃料值", "显示物品的燃料值和火堆的燃烧效率", { { description = "关闭/禁止", data = false, hover = showme_forbid_hover }, { description = "开启", data = true, hover = "燃料值: 0:30" } }, true), ShowMeConfigOption("show_planar_resist", "显示位面抵抗", "显示武器对位面抵抗目标的伤害，以及生物是否拥有位面抵抗", { { description = "关闭/禁止", data = false, hover = showme_forbid_hover }, { description = "开启", data = true, hover = "攻击力: 68 ( 位抗: 41.3 )" } }, true), ShowMeConfigOption("show_crop_stress", "农作物状态显示", "例如缺肥料、水分、家族、有杂草等，成长计时不受影响。\n只有服务器选择「禁止」才会对所有玩家隐藏作物状态", { { description = "开启", data = 2 }, { description = "需园艺装备或沃姆伍德", data = 1, hover = "需装备耕作先驱帽/园艺帽或选择沃姆伍德才能查看。服务器选此档时玩家仍可「开启」直接查看" }, { description = "关闭", data = 0 }, { description = "禁止", data = 3, hover = showme_forbid_hover } }, 2), ShowMeConfigOption("show_bundle_contents", "显示捆绑包内容", "", { { description = "开启", data = 1 }, { description = "关闭/禁止", data = 0, hover = showme_forbid_hover } }, 1), ShowMeConfigOption("show_itemmimic", "显示拟态信息", "显示拟态物品的显形倒计时及暂停状态", { { description = "关闭/禁止", data = false, hover = showme_forbid_hover }, { description = "开启", data = true, hover = "拟态显形: 0:30" } }, true), ShowMeConfigOption("show_klaus_sack_loot", "显示赃物袋重要战利品", "显示赃物袋中已生成的重要战利品。默认关闭；服务器设为禁止时，所有客户端均无法查看", { { description = "关闭", data = 0 }, { description = "开启", data = 1 }, { description = "禁止", data = 2, hover = showme_forbid_hover } }, 0), ShowMeConfigOption("show_weight", "显示鱼、巨大作物的重量", "显示鱼和巨大作物的重量及其在重量范围中的百分比。默认关闭；服务器设为禁止时，所有客户端均无法查看", { { description = "关闭", data = 0 }, { description = "开启", data = 1 }, { description = "禁止", data = 2, hover = showme_forbid_hover } }, 0), ShowMeSkipSpace("显示其它项"), AddConfigOption("Show_range", "覆盖范围显示", "显示避雷针、高树的覆盖范围", { { description = "关闭", data = false, hover = "" }, { description = "开启", data = true, hover = "使用有问题就关掉吧" } }, true), AddConfigOption("Show_naughtiness", "淘气值显示", "显示玩家的淘气值\n如果开启了【综合状态显示】模组，淘气值将显示在它的小部件里，否则在人物头顶说出淘气值", { { description = "关闭", data = false }, { description = "开启", data = true, hover = "使用有问题就关掉吧" } }, true) }
 
 for i = 1, #showme_options do
     configuration_options[#configuration_options + 1] = showme_options[i]
@@ -2108,9 +1853,7 @@ do
     local ipdst_chinese_ui = (locale == nil) or locale == "zh" or locale == "zhr" or locale == "zht"
 
     -- 开关快捷键候选：不设置 + F1~F12 + A~Z
-    local ipdst_togglekey_options = {
-        { description = "不设置", data = false },
-    }
+    local ipdst_togglekey_options = { { description = "不设置", data = false }, }
     for i = 1, 12 do
         local key = "F" .. i
         local option = { description = key, data = "KEY_" .. key }
@@ -2300,20 +2043,7 @@ end
 local function AddOptionShort(data, description, hover)
     return { description = description, data = data, hover = hover }
 end
-local BoolOptTrans = {
-    ["en"] = {
-        AddOptionShort(false, "no"),
-        AddOptionShort(true, "yes"),
-    },
-    ["zh"] = {
-        AddOptionShort(false, "否"),
-        AddOptionShort(true, "是"),
-    },
-    ["pt"] = {
-        AddOptionShort(false, "Não"),
-        AddOptionShort(true, "Sim"),
-    },
-}
+local BoolOptTrans = { ["en"] = { AddOptionShort(false, "no"), AddOptionShort(true, "yes") }, ["zh"] = { AddOptionShort(false, "否"), AddOptionShort(true, "是") }, ["pt"] = { AddOptionShort(false, "Não"), AddOptionShort(true, "Sim") } }
 local BoolOpt = BoolOptTrans[lang] or BoolOptTrans["en"]
 local function AddHoverBoolOpt(hovertrue, hoverfalse)
     local optfalse = hoverfalse and AddOptionShort(false, BoolOpt[1].description, hoverfalse) or BoolOpt[1]
@@ -2588,3 +2318,17 @@ configuration_options[#configuration_options + 1] = AddOptionHeader("填海造�
 configuration_options[#configuration_options + 1] = AddOption("canal_plow", "填海造海道具", "是否可以使用填海造海道具", false)
 configuration_options[#configuration_options + 1] = AddConfigOption("DEPLOY_RULE", "使用位置限制(Deployment location restrictions)", [[填海造海道具是否只能放于海岸线
         Canal plow can only be placed on only the coastline or anywhere reachable]], { { description = "只能放于海岸线 Coastline", data = true }, { description = "任何地方 Anywhere", data = false } }, true)
+
+
+--------------------------- 神秘强化炉-----------------------------
+configuration_options[#configuration_options + 1] = AddOptionHeader("神秘强化炉")
+configuration_options[#configuration_options + 1] = AddOption("wb_strengthen_switch", "总开关", "是否开启神秘强化炉", false)
+configuration_options[#configuration_options + 1] = AddConfigOption("wb_strengthen_weapon_base", "强化武器伤害强度", "",
+{ { description = "拾之无味", hover = "附魔13级近战武器伤害大约为181.01", data = 2 },
+    { description = "意气风发", hover = "附魔13级近战武器伤害大约为452.54", data = 5 },
+    { description = "傲视群雄", hover = "附魔13级近战武器伤害大约为724.07", data = 8 },
+    { description = "天下第一", hover = "附魔13级近战武器伤害大约为995.60", data = 11 },
+    { description = "神挡杀神", hover = "附魔13级近战武器伤害大约为1267.13", data = 14 },
+    { description = "天亦可灭", hover = "附魔13级近战武器伤害大约为1538.66", data = 17 } }, 8)
+
+configuration_options[#configuration_options + 1] = AddOption("wb_strengthen_increase", "启用附魔", "是否开启附魔功能", true)

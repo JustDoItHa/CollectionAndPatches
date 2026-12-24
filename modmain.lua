@@ -644,6 +644,11 @@ if GetModConfigData("word_migrate_drop_sync_switch") or GetModConfigData("charac
     modimport("scripts/word_migrate_drop.lua")
 end
 
+--神秘强化炉
+if GetModConfigData("wb_strengthen_switch") then
+    modimport("scripts/wb_strengthenstove.lua")
+end
+
 --可升级容器/箱子
 if GetModConfigData("upgrade_container_switch") then
     TUNING.CAP_DEGRADABLE = GetModConfigData("DEGRADABLE")
