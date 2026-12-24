@@ -1,6 +1,7 @@
 ---此Mod由RedPig的小红猪防熊锁重做而来---
 ---By GuardAngelY---2017-01-11
 ---By 秋水、Flynn---2019-04-16
+---现作为权限模块(modules/authority)的 hexie 后端---
 --GLOBAL.require "debugtools"
 local _G = GLOBAL
 local TheSim = _G.TheSim
@@ -10,19 +11,19 @@ local IsServer = TheNet:GetIsServer() or TheNet:IsDedicated()
 local EQUIPSLOTS = _G.EQUIPSLOTS 
 
 if IsServer then
-    modimport("modules/authority_hexie/gd_global.lua")
-    modimport("modules/authority_hexie/manager_players.lua")
-    modimport("modules/authority_hexie/manager_walls.lua")
-    modimport("modules/authority_hexie/manager_beefalos.lua")
-    modimport("modules/authority_hexie/manager_others.lua")
-    modimport("modules/authority_hexie/manager_permission.lua")
-    --- modimport("modules/authority_hexie/manager_stacks.lua")
-    modimport("modules/authority_hexie/manager_shelters.lua")
-    --- modimport("modules/authority_hexie/manager_clean.lua")
-    --- modimport("modules/authority_hexie/player_start.lua")
-    -- modimport("modules/authority_hexie/gd_mods.lua")
-    -- modimport("modules/authority_hexie/item_show.lua")
-    modimport("modules/authority_hexie/gd_speech.lua")
+    modimport("modules/authority/hexie/gd_global.lua")
+    modimport("modules/authority/hexie/manager_players.lua")
+    modimport("modules/authority/hexie/manager_walls.lua")
+    modimport("modules/authority/hexie/manager_beefalos.lua")
+    modimport("modules/authority/hexie/manager_others.lua")
+    modimport("modules/authority/hexie/manager_permission.lua")
+    --- modimport("modules/authority/hexie/manager_stacks.lua")
+    modimport("modules/authority/hexie/manager_shelters.lua")
+    --- modimport("modules/authority/hexie/manager_clean.lua")
+    --- modimport("modules/authority/hexie/player_start.lua")
+    -- modimport("modules/authority/hexie/gd_mods.lua")
+    -- modimport("modules/authority/hexie/item_show.lua")
+    modimport("modules/authority/hexie/gd_speech.lua")
 
     local test_mode = GetModConfigData("test_mode")
     local admin_option = GetModConfigData("admin_option")

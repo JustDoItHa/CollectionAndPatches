@@ -345,6 +345,13 @@ function SetItemPermission(item, player, forer)
     end
 
     --item.ownerlist = { friends = {} }
+    -- 绑定物品(如小穹风铃花)以绑定玩家为主人，而非打包/放置者
+    if player ~= nil and GetSoraBindUserId ~= nil then
+        local bindid = GetSoraBindUserId(item)
+        if bindid ~= nil then
+            player = bindid
+        end
+    end
     if item.ownerlist == nil then
         item.ownerlist = {}
     else
@@ -416,6 +423,10 @@ function CheckItemPermission(player, target, isNoMaster, isForer)
     end
     -- 管理员直接返回true
     if admin_option and player.Network and player.Network:IsServerAdmin() and test_mode == false then
+        return true
+    end
+    -- 绑定玩家对绑定物品(如风铃花)始终有权限
+    if IsSoraBindOwner ~= nil and IsSoraBindOwner(target, player) then
         return true
     end
     if target.ownerlist ~= nil and tablelength(target.ownerlist) > 0 then

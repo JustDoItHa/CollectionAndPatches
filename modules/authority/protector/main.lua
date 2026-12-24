@@ -39,7 +39,7 @@ GLOBAL.setmetatable(env, {__index = function(t, k) return GLOBAL.rawget(GLOBAL, 
 ------ 绑定动作  ----
 local adduserid = GetModConfigData("player_authority_adduserid")
 if adduserid then
-    modimport("modules/authority/adduserid.lua")
+    modimport("modules/authority/protector/adduserid.lua")
 end
 
 -- if TheNet:GetIsClient() then return end --客机不执行下面的代码
@@ -325,22 +325,37 @@ AddComponentPostInit("follower", function(self)
 end)
 
 ------------------ 保留数据 ---------------------
-if TheShard:GetShardId() == "1" or TheShard:GetShardId() == "0" then
-    AddPrefabPostInit("world", function(inst)
-        inst.save_info = {}
-        inst:ListenForEvent("ms_newplayerspawned", function(inst, player)
-            if inst.save_info[player.userid] ~= nil then
-                if player.Protector_Load ~= nil then
-                    player:Protector_Load(inst.save_info[player.userid])
-                end
-                inst.save_info[player.userid] = nil
-            end
-        end)
-        inst:ListenForEvent("ms_playerdespawnanddelete", function(inst, player)
-            inst.save_info[player.userid] = player.Protector_Save ~= nil and player:Protector_Save() or nil
-        end)
+-- 换人(月岩门户换角色/#重生)时暂存授权数据，新角色生成后恢复
+-- 所有世界生效(主世界与洞穴)，不再按 shard id 限制，避免换人后已授予的权限丢失
+AddPrefabPostInit("world", function(inst)
+    if not inst.ismastersim then
+        return
+    end
+    inst.save_info = {}
+    inst:ListenForEvent("ms_newplayerspawned", function(inst, player)
+        if inst.save_info[player.userid] ~= nil and player.Protector_Load ~= nil then
+            player:Protector_Load(inst.save_info[player.userid])
+            inst.save_info[player.userid] = nil
+        end
     end)
-end
+    inst:ListenForEvent("ms_playerdespawnanddelete", function(inst, player)
+        inst.save_info[player.userid] = player.Protector_Save ~= nil and player:Protector_Save() or nil
+    end)
+    -- 无缝换人(如旺卡诅咒变猴)：新实体继承旧实体的授权列表
+    inst:ListenForEvent("ms_seamlesscharacterspawned", function(inst, player)
+        if player.components.playermanager == nil then
+            return
+        end
+        for _, v in ipairs(AllPlayers) do
+            if v ~= player and v.userid == player.userid and v.components.playermanager ~= nil then
+                for _, id in ipairs(v.components.playermanager.link_userid) do
+                    player.components.playermanager:AddPlayer(id)
+                end
+                break
+            end
+        end
+    end)
+end)
 
 local function can_destroy(inst)
     if inst.components.protector and inst.components.protector.userid ~= nil then
@@ -680,6 +695,10 @@ GLOBAL.ACTIONS.ATTACK.fn = function (act)
     local target = act.target or act.invobject
     local doer = act.doer
     if target ~= nil and doer ~= nil and doer:HasTag("player") then
+        -- 绑定物品(如风铃花)：绑定玩家始终有权限
+        if IsSoraBindOwner ~= nil and IsSoraBindOwner(target, doer) then
+            return old_attackfn(act)
+        end
         if target.components.protector ~= nil then
             if target.components.protector.userid ~= nil then
                 if doer_is_near_outof_area(doer) then
@@ -814,6 +833,10 @@ for k, action in pairs(GLOBAL.ACTIONS) do
                         return old_fn(act)
                     end
                     if target ~= nil then
+                        -- 绑定物品(如风铃花)：绑定玩家始终有权限，不受打包/放置者影响
+                        if IsSoraBindOwner ~= nil and IsSoraBindOwner(target, doer) then
+                            return old_fn(act)
+                        end
                         if target.components.protector ~= nil and target.components.protector.userid ~= nil then
                             local ACT = k
                             if target.components.protector.isprotected == false and ACT == "BUMMAGE" then

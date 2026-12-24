@@ -33,7 +33,7 @@ end
 
 function PlayerManager:OnLoad(data)
     if data ~= nil then
-		self.link_userid = data.link_userid
+		self.link_userid = data.link_userid or {}
 	end
 end
 return PlayerManager

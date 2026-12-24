@@ -1689,9 +1689,14 @@ configuration_options[#configuration_options + 1] = AddConfigOption("OffsetYMult
 configuration_options[#configuration_options + 1] = AddConfigOption("OffsetYFine", "位置偏移Y精调(Y Offset Fine Tune)", "X精调\nFine tune Y Offset",
         fineOffsets, 0)
 
----权限/防熊
-configuration_options[#configuration_options + 1] = AddOptionHeader("玩家物品权限/防熊")
-configuration_options[#configuration_options + 1] = AddOption("player_authority_switch", "总开关", "是否开启玩家物品权限/防熊功能", false)
+---权限模块（整合“玩家物品权限/防熊”与“河蟹防熊锁”，两种模式互斥）
+configuration_options[#configuration_options + 1] = AddOptionHeader("权限模块")
+configuration_options[#configuration_options + 1] = AddOption("authority_switch", "总开关", "是否开启权限模块", false)
+configuration_options[#configuration_options + 1] = AddConfigOption("authority_mode", "权限模式", "两种防熊方案互斥，二选一", {
+    { description = "权限/防熊", data = "protector", hover = "范围权限保护：装备绑定、#add/#del授权、离线自动解除" },
+    { description = "河蟹防熊锁", data = "hexie", hover = "建筑所有权保护：好友授权、门锁/墙体增强、牛增强等" },
+}, "protector")
+configuration_options[#configuration_options + 1] = AddOptionHeader("权限/防熊 选项")
 --configuration_options[#configuration_options + 1] = AddOption("player_authority_HIDE_ADMIN", "完全隐藏管理员标志", "该功能可能会导致一些需要管理员权限才能使用的mod失效", false)
 configuration_options[#configuration_options + 1] = AddOption("player_authority_mod_tip", "禁止服务器mod更新提示公告", "服务器不再提示mod更新", false)
 configuration_options[#configuration_options + 1] = AddOption("player_authority_ON", "开启权限管理", "", true)
@@ -1715,15 +1720,12 @@ configuration_options[#configuration_options + 1] = AddConfigOption("player_auth
           { description = "270", data = 270 },
           { description = "360", data = 360 },
           { description = "不限制", data = 0 }, }, 180)
---移到公用池
---configuration_options[#configuration_options + 1] = AddOption("player_authority_stack", "#stack指令", "输入指令自动堆叠玩家范围内的物品", true)
-configuration_options[#configuration_options + 1] = AddOption("player_authority_SaveInfo", "主世界换人保留全部数据", "支持#restart，其它世界换人不保留数据", true)
+configuration_options[#configuration_options + 1] = AddOption("player_authority_SaveInfo", "换人保留全部数据", "支持#restart，所有世界换人均保留数据；关闭时仅保留授权列表", true)
 configuration_options[#configuration_options + 1] = AddOption("player_authority_adduserid", "装备绑定", "使用暗影之心绑定", true)
 configuration_options[#configuration_options + 1] = AddOption("player_authority_canburnable", "有权限建筑防止一切物品的恶意燃烧", "目前在测试阶段，只有火把能点燃建筑", false)
 
----河蟹防熊，与上面防熊不可同时开
-configuration_options[#configuration_options + 1] = AddOptionHeader("河蟹防熊锁")
-configuration_options[#configuration_options + 1] = AddOption("authority_hexie_switch", "总开关", "河蟹防熊锁", false)
+---河蟹防熊锁模式选项（与“权限/防熊”模式互斥）
+configuration_options[#configuration_options + 1] = AddOptionHeader("河蟹防熊锁 选项")
 configuration_options[#configuration_options + 1] = AddConfigOption("test_mode", "测试模式", "", { { description = "是", data = true, hover = "开启测试模式" }, { description = "否", data = false, hover = "关闭测试模式" } }, false)
 configuration_options[#configuration_options + 1] = AddConfigOption("permission_mode", "权限保护模式", "", { { description = "是", data = true, hover = "开启防熊相关权限验证功能" }, { description = "否", data = false, hover = "关闭防熊相关权限验证功能\n(关闭后所有有权限的物品失去保护)" } }, true)
 configuration_options[#configuration_options + 1] = AddConfigOption("authority_hexie_language", "选择语言风格", "", { { description = "正常版", data = "normal", hover = "正常" }, { description = "红猪欢乐版", data = "redpig_fun", hover = "欢乐" } }, "normal")

@@ -521,12 +521,9 @@ if GetModConfigData("remove_character_switch") then
     modimport("scripts/remove_character.lua")
 end
 
---权限
-if GetModConfigData("player_authority_switch") then
-    modimport("modules/authority/authority_main.lua")
-end
-if (not GetModConfigData("player_authority_switch")) and GetModConfigData("authority_hexie_switch") then
-    modimport("modules/authority_hexie/authority_hexie_main.lua")
+--权限模块（权限/防熊 与 河蟹防熊锁 整合，authority_mode 二选一）
+if GetModConfigData("authority_switch") then
+    modimport("modules/authority/main.lua")
 end
 
 TUNING.RIPENING_PLANT_FREQUENCY = GetModConfigData("ripening_plant_frequency")

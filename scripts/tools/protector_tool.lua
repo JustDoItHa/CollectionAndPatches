@@ -35,7 +35,8 @@ tool.CanDo =  function (pt, doer, target)
     local not_self = {}
     for k ,v in pairs(ents) do
         if v.components.protector ~= nil and v.components.protector.userid ~= nil then
-            if v.components.protector.userid ~= doer.userid then
+            -- 绑定物品(如风铃花)跟随绑定玩家，不算别人的建筑
+            if v.components.protector.userid ~= doer.userid and not (IsSoraBindOwner ~= nil and IsSoraBindOwner(v, doer)) then
                 table.insert(not_self, v)
             end
         end
@@ -51,6 +52,19 @@ end
 
 tool.SetName = function(inst, name, id)
     if inst.components.protector ~= nil and inst.components.named ~= nil and (inst.components.inventoryitem == nil or (inst:HasTag("heavy") and not inst:HasTag("irreplaceable")))then
+        -- 绑定物品(如小穹风铃花)的主人为绑定玩家，而非打包/放置者
+        if GetSoraBindUserId ~= nil then
+            local bindid = GetSoraBindUserId(inst)
+            if bindid ~= nil then
+                id = bindid
+                for _, player in ipairs(AllPlayers) do
+                    if player.userid == bindid then
+                        name = player.name
+                        break
+                    end
+                end
+            end
+        end
         inst.components.protector.username = name
         inst.components.protector.userid = id
         inst.components.protector.protectortime = 0
