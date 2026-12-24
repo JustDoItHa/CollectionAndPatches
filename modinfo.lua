@@ -2162,9 +2162,10 @@ do
           { description = "超大", data = "xxl", hover = ipdst_chinese_ui and "27" or "24" } }, "m")
     configuration_options[#configuration_options + 1] = AddOption("ipdst_textshadow", "文字阴影", "浅色背景下更清楚；小字号觉得发糊时可以关闭", true)
     configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_opacity", "面板不透明度", "背景与边框的不透明度",
-        { { description = "20%", data = 0.2 }, { description = "40%", data = 0.4 }, { description = "60%", data = 0.6 },
+        { { description = "完全透明", data = 0, hover = "只显示文字，不显示背景和边框" },
+          { description = "20%", data = 0.2 }, { description = "40%", data = 0.4 }, { description = "60%", data = 0.6 },
           { description = "70%", data = 0.7 }, { description = "80%", data = 0.8 }, { description = "90%", data = 0.9 },
-          { description = "100%", data = 1.0 } }, 0.8)
+          { description = "100%", data = 1.0 } }, 0)
     configuration_options[#configuration_options + 1] = AddConfigOption("ipdst_border", "边框样式", "",
         { { description = "花纹边框", data = "fancy", hover = "粗墨线加四角卷曲花纹" },
           { description = "精致花纹", data = "fine", hover = "花纹边框整体缩到 2/3，更轻巧，样子不变" },

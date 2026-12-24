@@ -33,6 +33,18 @@ if IsServer then
 
     local weak_metatable = {__mode = "k"}
 
+    -- 为新放置的结构设置权限
+    -- 玩家自己制作的月台始终为有权限物品，不受“公共区域附近无权限”规则影响
+    local function SetPlacedPermission(findobj, deployer, pos, permission_state)
+        if findobj.prefab == "moonbase" then
+            SetItemPermission(findobj, deployer)
+        elseif permission_state == false or (near_no_permission and IsNearPublicEnt(pos)) then
+            SetOwnerName(findobj, deployer.userid, false)
+        else
+            SetItemPermission(findobj, deployer)
+        end
+    end
+
     -- 添加到数量记录表
     local function AddEntToTable(inst)
         local prefab = inst.prefab
@@ -144,11 +156,7 @@ if IsServer then
                             for _, findobj in pairs(ents) do
                                 if findobj ~= nil and findobj.ownerlist == nil then
                                     --testActPrint(nil, deployer, findobj, "deploy", "安置物设置权限")
-                                    if permission_state == false or (near_no_permission and IsNearPublicEnt(pt)) then
-                                        SetOwnerName(findobj, deployer.userid, false)
-                                    else
-                                        SetItemPermission(findobj, deployer)
-                                    end
+                                    SetPlacedPermission(findobj, deployer, pt, permission_state)
                                 end
                             end
                         else
@@ -156,11 +164,7 @@ if IsServer then
                             for _, findobj in pairs(ents) do
                                 if findobj ~= nil and findobj.ownerlist == nil then
                                     --testActPrint(nil, deployer, findobj, "deploy", "安置物设置权限")
-                                    if permission_state == false or (near_no_permission and IsNearPublicEnt(pt)) then
-                                        SetOwnerName(findobj, deployer.userid, false)
-                                    else
-                                        SetItemPermission(findobj, deployer)
-                                    end
+                                    SetPlacedPermission(findobj, deployer, pt, permission_state)
                                 end
                             end
                         end
@@ -210,11 +214,7 @@ if IsServer then
                     for _, findobj in pairs(ents) do
                         if findobj ~= nil and findobj.ownerlist == nil then
                             --testActPrint(nil, deployer, findobj, "deploy", "安置物设置权限")
-                            if permission_state == false or (near_no_permission and IsNearPublicEnt(data.pos)) then
-                                SetOwnerName(findobj, deployer.userid, false)
-                            else
-                                SetItemPermission(findobj, deployer)
-                            end
+                            SetPlacedPermission(findobj, deployer, data.pos, permission_state)
                             --将需要限制数量的放置物，添加到数量统计
                             AddEntToTable(findobj)
                         end
@@ -317,6 +317,12 @@ if IsServer then
 
                     if old_onBuild ~= nil then
                         old_onBuild(doer, prod)
+                    end
+
+                    -- 玩家自己制作的月台始终为有权限物品，即使附近是公共区域或玩家关闭了权限模式
+                    if prod ~= nil and prod.prefab == "moonbase" then
+                        SetItemPermission(prod, doer)
+                        return
                     end
 
                     -- 仓库物品除了背包以外都不需要加Tag

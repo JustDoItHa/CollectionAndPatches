@@ -463,13 +463,19 @@ function Get_near_tree_num(inst)
     return tree_num
 end
 
+-- 判断是否为玩家自己制作的月台(有主月台属于有权限物品，不再作为公共区域)
+function IsPlayerMadeMoonbase(inst)
+    return inst ~= nil and inst.prefab == "moonbase" and inst.ownerlist ~= nil and inst.ownerlist.master ~= nil
+end
+
 -- 判断周围是否有公共设施
 function IsNearPublicEnt(pos)
-    local ents = {}
     local x, y, z = pos.x, pos.y, pos.z
-    ents = TheSim:FindEntities(x, y, z, 12, { "public_ent" })
-    if #ents >= 1 then
-        return true
+    local ents = TheSim:FindEntities(x, y, z, 12, { "public_ent" })
+    for _, v in pairs(ents) do
+        if not IsPlayerMadeMoonbase(v) then
+            return true
+        end
     end
 
     return false

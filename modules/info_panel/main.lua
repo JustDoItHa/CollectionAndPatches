@@ -133,7 +133,7 @@ GLOBAL.TUNING.IPDST = {
     --样式
     font        = C("ipdst_font", "number"),
     fontsize    = FontSize(),
-    opacity     = N("ipdst_opacity", 0.8),
+    opacity     = N("ipdst_opacity", 0),
     border      = C("ipdst_border", "fine"),
     linespacing = N("ipdst_linespacing", 0.74),
     margin      = N("ipdst_margin", 0.24),

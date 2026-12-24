@@ -119,12 +119,22 @@ GLOBAL.PROTECTOR = {
 
 local function onbuilt(inst,data)
     if data and data.builder and data.pos then
-        if tool.CanDo(data.pos,data.builder) then
+        -- 玩家自己制作的月台始终为有权限物品，不受附近公共地点影响
+        if inst.prefab == "moonbase" or tool.CanDo(data.pos,data.builder) then
             -- print(inst.name,"--onbuilt--",inst.prefab)
             tool.SetName(inst,data.builder.name,data.builder.userid)
         end
     end
 end
+
+-- 月台：原始世界的月台作为公共地点(无权限)，玩家自己制作的月台要作为有权限物品保护
+-- 原版月台没有制作配方，AddPrefabPostInitAny 里不会挂 onbuilt 监听，所以单独监听
+AddPrefabPostInit("moonbase", function(inst)
+    if not TheWorld.ismastersim then
+        return
+    end
+    inst:ListenForEvent("onbuilt", onbuilt)
+end)
 --local function turnon(inst)
 --    inst.components.machine.ison = true
 --    if inst.components.protector then
@@ -194,7 +204,7 @@ AddPrefabPostInitAny(function(inst)
 
         -- 放置物 建造时设置名字
         if inst.prefab ~= nil then
-            if GLOBAL.AllRecipes[inst.prefab] ~= nil then
+            if inst.prefab ~= "moonbase" and GLOBAL.AllRecipes[inst.prefab] ~= nil then
                 inst:ListenForEvent("onbuilt", onbuilt)
                 if inst.components.pickable ~= nil and inst.components.prototyper ~= nil then
                     local function picked(inst,data)
@@ -652,6 +662,10 @@ GLOBAL.Networking_Say = function(guid, userid, name, prefab, message, colour, wh
 end
 ---------------------------- All Action-------------------------------
 local function check(prefab)
+    -- 玩家自己制作的月台为有权限物品，不再作为无权限公共地点
+    if tool.IsPlayerMoonbase(prefab) then
+        return false
+    end
     for key, value in pairs(GLOBAL.TUNING.PROTECTOR_ITEMS) do
         if prefab.prefab == value then
             return true

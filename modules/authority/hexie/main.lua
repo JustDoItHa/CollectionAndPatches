@@ -184,7 +184,7 @@ if IsServer then
     local allow_pick = {"reeds","flower_cave","flower_cave_double","flower_cave_triple","cave_banana_tree","cactus","oasis_cactus","wormlight_plant","lichen",} 
 
     --有权限才能采摘的作物(自行编辑) 2020.2.1
-    local permission_pick = {}
+    local permission_pick = {"moonbase"} -- 月台：取走法杖需要月台主人的权限(原始世界的月台无主人不受影响)
 
     --防止玩家采别人东西(草/树枝/浆果/花)
     local old_PICK = _G.ACTIONS.PICK.fn
@@ -281,6 +281,39 @@ if IsServer then
 
         return old_RESETMINE(act)
     end 
+
+    --防止玩家使用别人的月台(给月台法杖/修复月台)
+    local function MoonbaseUsePermission(act, old_fn)
+        if act.target == nil or act.target.prefab ~= "moonbase" or act.doer == nil or not act.doer:HasTag("player") then
+            return old_fn(act)
+        end
+        -- 有权限时直接处理(原始世界的月台没有主人，任何人都可以使用)
+        if CheckItemPermission(act.doer, act.target, true) then
+            return old_fn(act)
+        end
+        -- 主人不为自己并且月台受权限控制
+        local doer_num = GetPlayerIndex(act.doer.userid)
+        local master = act.target.ownerlist and GetPlayerById(act.target.ownerlist.master) or nil
+        if master ~= nil then
+            PlayerSay(act.doer, GetSayMsg("permission_no", master.name, GetItemOldName(act.target)))
+            PlayerSay(master, GetSayMsg("item_use", act.doer.name, GetItemOldName(act.target), doer_num))
+        else
+            PlayerSay(act.doer, GetSayMsg("player_leaved", GetPlayerNameByOwnerlist(act.target.ownerlist)))
+        end
+        return false
+    end
+
+    local old_GIVE = _G.ACTIONS.GIVE.fn
+    _G.ACTIONS.GIVE.fn = function(act)
+        testActPrint(act)
+        return MoonbaseUsePermission(act, old_GIVE)
+    end
+
+    local old_REPAIR = _G.ACTIONS.REPAIR.fn
+    _G.ACTIONS.REPAIR.fn = function(act)
+        testActPrint(act)
+        return MoonbaseUsePermission(act, old_REPAIR)
+    end
 
     -- 挖、铲、砸、砍的权限与防止怪物摧毁 2020.02.14
     AddComponentPostInit(

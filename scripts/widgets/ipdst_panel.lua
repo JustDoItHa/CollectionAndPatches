@@ -457,7 +457,7 @@ local IPDSTPanel = Class(Widget, function(self, owner)
     self.border = IPDST.Border()
     self.bg = self:AddChild(NineSlice(self.border.atlas))
     self.bg:SetClickable(false)
-    self.bg:SetTint(1, 1, 1, self.config.opacity or 0.8)
+    self.bg:SetTint(1, 1, 1, self.config.opacity or 0)
     self:ScaleBorderEdges(self.border.edge)
     --无边框模式：只留中心块，隐藏八个边框件
     self.plain = self.border.plain == true
@@ -1823,7 +1823,7 @@ function IPDSTPanel:CommitRows(rows, M, item_icon, icon_w)
     self.content_w = W + M.pad_l + M.pad_r
     self.content_h = H + M.pad_t + M.pad_b
     self.bg:SetSize(self.content_w, self.content_h)
-    self.bg:SetTint(1, 1, 1, self.config.opacity or 0.8)
+    self.bg:SetTint(1, 1, 1, self.config.opacity or 0)
     if self.plain and self.bg.elements ~= nil then
         for _, e in ipairs(self.bg.elements) do
             if e ~= nil then e:Hide() end

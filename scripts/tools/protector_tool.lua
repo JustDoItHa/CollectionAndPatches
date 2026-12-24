@@ -1,5 +1,10 @@
 local tool = {}
 
+-- 玩家自己制作的月台(有主月台)属于有权限物品，不再作为无权限公共地点
+function tool.IsPlayerMoonbase(inst)
+    return inst ~= nil and inst.prefab == "moonbase" and inst.components ~= nil and inst.components.protector ~= nil and inst.components.protector.userid ~= nil
+end
+
 local function isfind_link_id(prefab,link_id)
     if #link_id == 0 then return false end
     for _ ,id in pairs(link_id) do
@@ -12,6 +17,9 @@ local function isfind_link_id(prefab,link_id)
 end
 
 local function check(prefab)
+    if tool.IsPlayerMoonbase(prefab) then
+        return false
+    end
     for key, value in pairs(TUNING.PROTECTOR_ITEMS) do
         if prefab.prefab ~= nil then
             if string.find(prefab.prefab, "_spawner") then return true end
@@ -71,10 +79,18 @@ tool.SetName = function(inst, name, id)
 
         if inst.name and type(inst.name) == "table" then print("无法设置名字.....") return end---....
 
+        -- 玩家自己制作的月台始终为有权限物品，不受附近公共地点影响
+        if inst.prefab == "moonbase" then
+            if inst.components.named and inst.components.named.name == nil then
+                inst.components.named:SetName(((inst.nameoverride ~= nil and STRINGS.NAMES[string.upper(inst.nameoverride)]) or inst.name) .. (name ~= nil and (PROTECTOR.MASTER .. name) or ""))
+            end
+            return
+        end
+
         local x,y,z = inst.Transform:GetWorldPosition()
         local ents = TheSim:FindEntities( x, y, z, TUNING.UNPROTECTOR_AREA, nil, { "INLIMBO" })
         for k, v in pairs(ents) do
-            if check(v) then
+            if v ~= inst and check(v) then
                 if inst.components.named and inst.components.named.name == nil then
                     inst.components.protector.userid = nil
                     inst.components.named:SetName(PROTECTOR.UNPROTECTED..((inst.nameoverride ~= nil and STRINGS.NAMES[string.upper(inst.nameoverride)]) or inst.name) .. (name ~= nil and (PROTECTOR.MASTER ..name) or ""))
