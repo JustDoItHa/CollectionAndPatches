@@ -94,4 +94,4 @@ getmetatable(TheNet).__index["TruncateSnapshots"] = function(self, ...)
         print("-----fixuser_session:" .. tostring(TheNet:GetCurrentSnapshot()))
         dumptable(user)
     end)
-end)
+end
