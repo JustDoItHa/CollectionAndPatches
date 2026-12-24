@@ -148,10 +148,12 @@ local mainUIList = {
     },
 }
 
--- 制作栏UI支持
-if GetModConfigData("ui_button_badge_craftingmenu") then
+-- 制作栏UI支持（对应配置项 ui_button_badge_craftmenu，默认开启）
+-- key 必须为 "craftingmenu"：ui.lua 的 mirrorflipUI 按该 key 走制作栏专用镜像分支
+-- （旧代码读的是已在 modinfo 注释掉的 ui_button_badge_craftingmenu，且 key 不匹配，导致制作栏支持完全失效）
+if GetModConfigData("ui_button_badge_craftmenu") then
     mainUIList["widgets/controls"].craftingmenu = {
-        self = {key = "ui_button_badge_craftingmenu", mirrorflip = true, need_root = true, disablezoom = true, notip = true, allowscale = true, allowpostion = true}
+        self = {key = "craftingmenu", mirrorflip = true, need_root = true, disablezoom = true, notip = true, allowscale = true, allowpostion = true}
     }
 end
 MakeUIListDynamic(mainUIList)

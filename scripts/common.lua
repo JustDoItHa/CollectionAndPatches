@@ -54,7 +54,10 @@ function GetMouseLocalPos(ui, mouse_pos) -- ui: 要拖拽的widget, mouse_pos: �
     local g_s = ui:GetScale() -- ui的全局缩放值
     local l_s = Vector3(0, 0, 0)
     l_s.x, l_s.y, l_s.z = ui:GetLooseScale() -- ui本身的缩放值
-    local scale = Vector3(g_s.x / l_s.x, g_s.y / l_s.y, g_s.z / l_s.z) -- 父级的全局缩放值
+    local scale = Vector3(
+            l_s.x ~= 0 and g_s.x / l_s.x or 1,
+            l_s.y ~= 0 and g_s.y / l_s.y or 1,
+            l_s.z ~= 0 and g_s.z / l_s.z or 1) -- 父级的全局缩放值（loose scale 为0时退化为1，防止除零）
 
     local ui_local_pos = ui:GetPosition() -- ui的相对位置（也就是SetPosition的时候传递的坐标）
     ui_local_pos = Vector3(ui_local_pos.x * scale.x, ui_local_pos.y * scale.y, ui_local_pos.z * scale.z)
@@ -75,7 +78,10 @@ function GetMouseLocalPos(ui, mouse_pos) -- ui: 要拖拽的widget, mouse_pos: �
     local origin_point = ui_world_pos - ui_local_pos -- 原点坐标
     mouse_pos = mouse_pos - origin_point
 
-    return Vector3(mouse_pos.x / scale.x, mouse_pos.y / scale.y, mouse_pos.z / scale.z) -- 鼠标相对于UI父级坐标的局部坐标
+    return Vector3(
+            scale.x ~= 0 and mouse_pos.x / scale.x or mouse_pos.x,
+            scale.y ~= 0 and mouse_pos.y / scale.y or mouse_pos.y,
+            scale.z ~= 0 and mouse_pos.z / scale.z or mouse_pos.z) -- 鼠标相对于UI父级坐标的局部坐标（防除零）
 end
 
 local positionTextUI = nil

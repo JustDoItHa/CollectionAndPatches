@@ -2,70 +2,34 @@ if not (GLOBAL.TheNet and GLOBAL.TheNet:GetIsServer()) then
     return
 end
 
-AllPlayers = AllPlayers or GLOBAL.AllPlayers
-AllRecipes = AllRecipes or GLOBAL.AllRecipes
-
-function blueprintDrop(inst, min, max)
-    --蓝图掉落函数
-    if inst.components.lootdropper == nil then
+--蓝图掉落函数：用独立的概率掉落表(chanceloot)追加蓝图，
+--不覆盖生物原有的 randomloot/numrandomloot，避免减少矿石等原生随机掉落或把蓝图混入原生掉落池
+local function blueprintDrop(inst, min, max)
+    local lootdropper = inst.components.lootdropper
+    if lootdropper == nil then
         return
     end
-    inst.components.lootdropper:AddRandomLoot("blueprint", 1)
-    inst.components.lootdropper.numrandomloot = math.random(min, max)
+    for i = 1, math.random(min, max) do
+        lootdropper:AddChanceLoot("blueprint", 1)
+    end
 end
 
-local drop_multiplying_f = GetModConfigData("drop_multiplying") --蓝图掉落倍率
+local drop_multiplying_f = GetModConfigData("drop_multiplying") or 1 --蓝图掉落倍率（兜底默认1，防止配置缺失时算术崩溃）
 
-local function CanBlueprintRandomRecipe(recipe)
-    if recipe.nounlock or recipe.builder_tag ~= nil then
-        --Exclude crafting station and character specific
-        return false
-    end
-    local hastech = false
-    for k, v in pairs(recipe.level) do
-        if v >= 10 then
-            --Exclude TECH.LOST
-            return false
-        elseif v > 0 then
-            hastech = true
-        end
-    end
-    --Exclude TECH.NONE
-    return hastech
-end
-
+--直接生成通用蓝图 prefab：官方 MakeAnyBlueprint 会按当前所有玩家的已学/可学配方自动随机选择
+--（未知配方优先，含 "unknown" 兜底与命名），无需模组手动遍历配方表，
+--也避免了旧实现为校验而 SpawnPrefab 商品实体却从不回收造成的实体泄漏与 nil 配方崩溃
 local function generate_random_blueprint(inst)
-    local unknownrecipes = {}
-    local knownrecipes = {}
-    local allplayers = AllPlayers
-    for k, v in pairs(AllRecipes) do
-        if IsRecipeValid(v.name) and CanBlueprintRandomRecipe(v) then
-            local known = false
-            for i, player_inner in ipairs(allplayers) do
-                if player_inner.components.builder:KnowsRecipe(v) or
-                        not player_inner.components.builder:CanLearn(v.name) then
-                    known = true
-                    break
-                end
-            end
-            table.insert(known and knownrecipes or unknownrecipes, v)
-        end
+    if inst == nil or not inst:IsValid() then
+        return
     end
-    local random_recipetouse = (#unknownrecipes > 0 and unknownrecipes[math.random(#unknownrecipes)].name) or
-            (#knownrecipes > 0 and knownrecipes[math.random(#knownrecipes)].name)
-
-    local blueprint_name = string.lower(random_recipetouse) .. "_" .. "blueprint"
-    local name_test = STRINGS.NAMES[string.upper(random_recipetouse)]
-
-    if name_test ~= nil then
-        local item_tmp = GLOBAL.SpawnPrefab(random_recipetouse)  --生成商品
-        if item_tmp ~= nil and item_tmp.name ~= nil then
-            local item = GLOBAL.SpawnPrefab(blueprint_name)  --生成商品蓝图
-            local px, py, pz = inst.Transform:GetWorldPosition()
-            if item ~= nil and item.name ~= nil then
-                item.Transform:SetPosition(px, 0, pz)
-                GLOBAL.SpawnPrefab("small_puff").Transform:SetPosition(px, 0, pz)
-            end
+    local px, py, pz = inst.Transform:GetWorldPosition()
+    local item = GLOBAL.SpawnPrefab("blueprint")
+    if item ~= nil then
+        item.Transform:SetPosition(px, py, pz) --用实体实际高度，避免船上/平台上蓝图掉到 y=0 沉入水下
+        local puff = GLOBAL.SpawnPrefab("small_puff")
+        if puff ~= nil then
+            puff.Transform:SetPosition(px, py, pz)
         end
     end
 end
@@ -290,7 +254,9 @@ if GetModConfigData("random_blueprint_drop") then
             if math.random() < .15 * drop_multiplying_f then
                 generate_random_blueprint(fisherman)
             end
-            return oldHookFish and oldHookFish(self, fisherman) or nil
+            if oldHookFish ~= nil then
+                return oldHookFish(self, fisherman)
+            end
         end
     end)
 
@@ -303,7 +269,9 @@ if GetModConfigData("random_blueprint_drop") then
                     generate_random_blueprint(self.fisher)
                 end
             end
-            return oldCatchFish and oldCatchFish(self) or nil
+            if oldCatchFish ~= nil then
+                return oldCatchFish(self)
+            end
         end
     end)
 
@@ -311,7 +279,9 @@ if GetModConfigData("random_blueprint_drop") then
         --烹饪料理
         local oldStartCooking = self.StartCooking
         self.StartCooking = function(self, doer)
-            oldStartCooking(self, doer)
+            if oldStartCooking ~= nil then
+                oldStartCooking(self, doer)
+            end
             if doer ~= nil and self.product ~= nil then
                 if math.random() < 0.03 * drop_multiplying_f then
                     generate_random_blueprint(doer)
@@ -329,7 +299,9 @@ if GetModConfigData("random_blueprint_drop") then
                     generate_random_blueprint(chef)
                 end
             end
-            return oldCookItem and oldCookItem(self, item, chef) or nil
+            if oldCookItem ~= nil then
+                return oldCookItem(self, item, chef)
+            end
         end
     end)
 
@@ -342,7 +314,10 @@ if GetModConfigData("random_blueprint_drop") then
                     generate_random_blueprint(picker)
                 end
             end
-            return oldPick and oldPick(self, picker) or nil
+            --保留原版 Pick 的全部返回值（true + 掉落物表）：旧写法 or nil 会截断第二个返回值并把 false 变成 nil
+            if oldPick ~= nil then
+                return oldPick(self, picker)
+            end
         end
     end)
 
@@ -355,7 +330,9 @@ if GetModConfigData("random_blueprint_drop") then
                     generate_random_blueprint(planter)
                 end
             end
-            return oldPlant and oldPlant(self, target, planter) or nil
+            if oldPlant ~= nil then
+                return oldPlant(self, target, planter)
+            end
         end
     end)
 
@@ -368,7 +345,9 @@ if GetModConfigData("random_blueprint_drop") then
                     generate_random_blueprint(feeder)
                 end
             end
-            return oldEat and oldEat(self, food, feeder) or nil
+            if oldEat ~= nil then
+                return oldEat(self, food, feeder)
+            end
         end
     end)
 
@@ -377,7 +356,6 @@ if GetModConfigData("random_blueprint_drop") then
         inst:DoPeriodicTask(480, function(inst)
             if inst ~= nil and inst:HasTag("player") and not inst:HasTag("playerghost") and inst.components.age then
                 if math.random() < .05 * drop_multiplying_f then
-                    local playerday = inst.components.age:GetAgeInDays() + 1
                     generate_random_blueprint(inst)
                 end
             end

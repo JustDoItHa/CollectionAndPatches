@@ -480,6 +480,10 @@ MOD_CHARACTERNAMES = {
     "枝江乃琳-eileen", -- 枝江乃琳
 }
 
+-- 与最新版游戏 DST_CHARACTERLIST 保持一致（对照 build 768999 scripts/constants.lua 核验）：
+-- 18名可选角色与游戏本体完全一致（含顺序）；wonkey 为隐藏内部角色（月岛诅咒无缝换人），
+-- 选人界面不可选、无法直接生成，故不提供禁用开关
+-- （remove_character.lua 也会过滤 SEAMLESSSWAP_CHARACTERLIST，加开关也是无效选项）
 DST_CHARACTERLIST = {
     "wilson", --威尔逊
     "willow", --薇洛
@@ -494,12 +498,13 @@ DST_CHARACTERLIST = {
     "webber", --韦伯 蜘蛛人
     "winona", --薇诺娜 女工
     "warly", --沃利
-    --DLC chars: 要联网才能选的人物
+    --原DLC角色（现已全部免费）
     "wortox", --沃括克斯 恶魔人
     "wormwood", --树人
     "wurt", --鱼人
     "walter", --少先队
     "wanda", --旺达
+    --"wonkey", --旺基（隐藏内部角色，不可选，无需禁用）
 }
 DST_CHARACTERNAMES = {
     "威尔逊wilson", --威尔逊
@@ -515,12 +520,13 @@ DST_CHARACTERNAMES = {
     "韦伯webber", --韦伯 蜘蛛人
     "薇诺娜winona", --薇诺娜 女工
     "沃利warly", --沃利
-    --DLC chars: 要联网才能选的人物
+    --原DLC角色（现已全部免费）
     "沃括克斯wortox", --沃括克斯 恶魔人
     "树人wormwood", --树人
     "鱼人wurt", --鱼人
     "少先队walter", --少先队
     "旺达wanda", --旺达
+    --"旺基wonkey（隐藏内部角色）", --与 DST_CHARACTERLIST 逐位对应，如需启用须两表同步取消注释
 }
 
 ------------------------------------
@@ -1727,7 +1733,7 @@ configuration_options[#configuration_options + 1] = AddOption("player_authority_
 configuration_options[#configuration_options + 1] = AddOption("player_authority_canburnable", "有权限建筑防止一切物品的恶意燃烧", "目前在测试阶段，只有火把能点燃建筑", false)
 
 ---河蟹防熊锁模式选项（与“权限/防熊”模式互斥）
-configuration_options[#configuration_options + 1] = AddOptionHeader("河蟹防熊锁 选项")
+configuration_options[#configuration_options + 1] = AddOptionHeader("河蟹防熊锁优化 选项")
 configuration_options[#configuration_options + 1] = AddConfigOption("test_mode", "测试模式", "", { { description = "是", data = true, hover = "开启测试模式" }, { description = "否", data = false, hover = "关闭测试模式" } }, false)
 configuration_options[#configuration_options + 1] = AddConfigOption("permission_mode", "权限保护模式", "", { { description = "是", data = true, hover = "开启防熊相关权限验证功能" }, { description = "否", data = false, hover = "关闭防熊相关权限验证功能\n(关闭后所有有权限的物品失去保护)" } }, true)
 configuration_options[#configuration_options + 1] = AddConfigOption("authority_hexie_language", "选择语言风格", "", { { description = "正常版", data = "normal", hover = "正常" }, { description = "红猪欢乐版", data = "redpig_fun", hover = "欢乐" } }, "normal")
@@ -2043,7 +2049,8 @@ configuration_options[#configuration_options + 1] = AddOption("smarter_find_road
 configuration_options[#configuration_options + 1] = AddOptionHeader("取消从世界与主世界部分同步")
 configuration_options[#configuration_options + 1] = AddOption("cancel_sync_cycles_with_master_switch", "从世界独立季节时间", "不同世界享有不同季节时钟，日/暮/夜独立", false)
 configuration_options[#configuration_options + 1] = AddOption("time_sync_with_master", "时间同步", "开启:与主世界天数一致\n 关闭:独立的天数计量", true)
---但是姐设置
+
+--单世界设置
 configuration_options[#configuration_options + 1] = AddOptionHeader("单世界特殊设置")
 configuration_options[#configuration_options + 1] = AddOption("word_migrate_drop_sync_switch", "世界物品不可带出", "开启后，世界种的物品只能带进不能带出", false)
 --character_word_forbidden

@@ -68,7 +68,6 @@ local function resetUI(ui, change)
         ui._DragZoomUIMod.SetScale(ui, ui._DragZoomUIMod.oldScale)
     end
     ui._DragZoomUIMod.data = {}
-    if ui._DragZoomUIMod.mirrorflip then ui._DragZoomUIMod.mirrorflip = {mirrorflip = false} end
     SaveModData(ui._DragZoomUIMod.key, ui._DragZoomUIMod.data)
 end
 
@@ -119,8 +118,11 @@ local function mirrorflipCraftingmenu(ui, is_left)
                 popup_self:SetPosition(is_left and popup_x or -popup_x, 0)
                 local hint_x = x * popup_self._scale * 0.5 + 6 / pin_slot.base_scale
                 popup_self.openhint:SetPosition(is_left and hint_x or -hint_x, 0)
+                -- 与官方 ShowPopup 保持一致：手柄提示文本的更新开关
+                if popup_self.openhint.shown then popup_self.openhint:StartUpdating() end
             else
                 popup_self:Hide()
+                popup_self.openhint:StopUpdating()
             end
         end
     end
@@ -177,10 +179,18 @@ local function zoomUI(ui, zoomout)
     scale.x = scale.x + num
     scale.y = scale.y + num
     scale.z = scale.z + num
+    -- 缩小限制：保留正负号（镜像UI的x为负），按绝对值夹到最小0.1，
+    -- 避免缩到0导致 GetMouseLocalPos 除零、UI消失且无法拖回
+    local function clamp(v)
+        local sign = v < 0 and -1 or 1
+        local mag = math.abs(v)
+        if mag < 0.1 then mag = 0.1 end
+        return sign * mag
+    end
     if not zoomout then
-        scale.x = scale.x > 0 and scale.x or 0
-        scale.y = scale.y > 0 and scale.y or 0
-        scale.z = scale.z > 0 and scale.z or 0
+        scale.x = clamp(scale.x)
+        scale.y = clamp(scale.y)
+        scale.z = clamp(scale.z)
     end
     ui._DragZoomUIMod.SetScale(ui, scale)
     ui._DragZoomUIMod.data = buildUIData(ui, pos, scale)
@@ -200,11 +210,16 @@ function processUI(ui, keyortable)
         for k, v in pairs(keyortable) do ui._DragZoomUIMod[k] = v end
     elseif type(keyortable) == "string" then
         key = keyortable
-        ui._DragZoomUIMod.key = keyortable
     else
+        ui._DragZoomUIMod.init = nil
         return
     end
-    if ui._DragZoomUIMod.key == "" then return end
+    -- key 缺失/非法时撤销 init 标记，允许后续以合法 key 重新处理
+    if type(key) ~= "string" or key == "" then
+        ui._DragZoomUIMod.init = nil
+        return
+    end
+    ui._DragZoomUIMod.key = key
     -- 同时禁用拖拽缩放那后面还处理个鬼啊
     if ui._DragZoomUIMod.disabledrag and ui._DragZoomUIMod.disablezoom then return end
     -- UI设置提示文本
