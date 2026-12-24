@@ -37,6 +37,8 @@ if IsServer then
     local house_plain_nodestroy = GetModConfigData("house_plain_nodestroy")
 	--防止完整蜘蛛巢穴拆毁
     local zhizhu_cuihui = GetModConfigData("zhizhu_cuihui")
+    -- 权限保护模式
+    local permission_mode = GetModConfigData("permission_mode")
     -- 掉落物品自动堆叠
     --local auto_stack = GetModConfigData("auto_stack")
     -- 物品范围权限
@@ -315,19 +317,77 @@ if IsServer then
         return MoonbaseUsePermission(act, old_REPAIR)
     end
 
+    -- 判断是否为受权限保护的建筑(墙体按墙体增强配置判断)
+    local function IsProtectedStructure(target)
+        if permission_mode == false then
+            return false
+        end
+        if target == nil or target:HasTag("player") or target.ownerlist == nil or target.ownerlist.master == nil then
+            return false
+        end
+        if table.contains(walls_table, target.prefab or "") then
+            return CheckWallActionPermission(target, 1) == false
+        end
+        return target.components.workable ~= nil or target:HasTag("structure") or target:HasTag("wall")
+    end
+
+    local function SayPermissionDeny(worker, target)
+        local owner = target.ownerlist and GetPlayerById(target.ownerlist.master) or nil
+        local doer_num = worker ~= nil and worker:HasTag("player") and GetPlayerIndex(worker.userid) or nil
+        if owner ~= nil and doer_num ~= nil then
+            PlayerSay(worker, GetSayMsg("permission_no", owner.name))
+            PlayerSay(owner, GetSayMsg("item_smash", worker.name, GetItemOldName(target), doer_num))
+        elseif owner ~= nil then
+            PlayerSay(worker, GetSayMsg("permission_no", owner.name))
+        else
+            PlayerSay(worker, GetSayMsg("player_leaved"))
+        end
+    end
+
     -- 挖、铲、砸、砍的权限与防止怪物摧毁 2020.02.14
     AddComponentPostInit(
         "workable",
         function(Workable, inst) 
             local old_WorkedBy = Workable.WorkedBy 
+            local old_WorkedBy_Internal = Workable.WorkedBy_Internal
+            -- 由WorkedBy内部调用WorkedBy_Internal时不再重复校验
+            local in_workedby = false
+            function Workable:WorkedBy_Internal(worker, numworks)
+                if not in_workedby and worker ~= nil and worker:HasTag("player")
+                    and not CheckItemPermission(worker, inst, true) then
+                    SayPermissionDeny(worker, inst)
+                    return
+                end
+                -- 允许本次工作流程中的后续伤害(例如onfinish里调用health:Kill)
+                local old_allow = inst._authority_allow_damage
+                inst._authority_allow_damage = true
+                local ok, ret = pcall(old_WorkedBy_Internal, Workable, worker, numworks)
+                inst._authority_allow_damage = old_allow
+                if not ok then
+                    error(ret)
+                end
+                return ret
+            end
             function Workable:WorkedBy(worker, numworks) 
+                local function call_old_WorkedBy()
+                    in_workedby = true
+                    local old_allow = inst._authority_allow_damage
+                    inst._authority_allow_damage = true
+                    local ok, ret = pcall(old_WorkedBy, Workable, worker, numworks)
+                    inst._authority_allow_damage = old_allow
+                    in_workedby = false
+                    if not ok then
+                        error(ret)
+                    end
+                    return ret
+                end
                 local workaction = inst.components.workable:GetWorkAction()       
                 local doer_num = worker:HasTag("player") and GetPlayerIndex(worker.userid) or nil 
                 local owner = inst.ownerlist and GetPlayerById(inst.ownerlist.master) or nil 
 
                 -- 船沉了则摧毁船上的物品
                 if worker ~= nil and worker.prefab == "boat" then 
-                    old_WorkedBy(Workable, worker, numworks)
+                    call_old_WorkedBy()
                 -- 砍树的权限 
                 elseif workaction ~= nil and workaction == _G.ACTIONS.CHOP then 
                     
@@ -337,7 +397,7 @@ if IsServer then
                         or (inst.ownerlist ~= nil and Get_near_tree_num(inst) < 4) 
                         or not worker:HasTag("player") 
                         then 
-                        old_WorkedBy(Workable, worker, numworks)                       
+                        call_old_WorkedBy()                       
                     else
                         if owner ~= nil and doer_num ~= nil then 
                             PlayerSay(worker, GetSayMsg("trees_chop_cant", owner.name, GetItemOldName(inst)))
@@ -354,7 +414,7 @@ if IsServer then
                     if CheckItemPermission(worker, inst, true) then 
                           -- 检查野外蜘蛛房屋权限
                         if CheckShelterPermission(inst, worker) then
-                            old_WorkedBy(Workable, worker, numworks) 
+                            call_old_WorkedBy() 
                         -- else
                         --     PlayerSay(worker, GetSayMsg("noadmin_hammer_cant", GetItemOldName(inst)))
                         end 
@@ -376,17 +436,17 @@ if IsServer then
                         if not cant_destroyby_monster and not table.contains(walls_table, inst.prefab or "") then 
                             -- 检查野外房屋权限
                             if CheckShelterPermission(inst, worker) then
-                                old_WorkedBy(Workable, worker, numworks) 
+                                call_old_WorkedBy() 
                             end
                         -- 墙未设置怪物不可摧毁则怪物可直接破坏
                         elseif table.contains(walls_table, inst.prefab or "") and CheckWallActionPermission(inst, 2) then 
-                            old_WorkedBy(Workable, worker, numworks) 
+                            call_old_WorkedBy() 
                         end
                     -- 墙的权限另外处理 
                     elseif table.contains(walls_table, inst.prefab or "") then 
                         -- 墙未开启保护则直接可以砸
                         if CheckWallActionPermission(inst, 1) then 
-                            old_WorkedBy(Workable, worker, numworks) 
+                            call_old_WorkedBy() 
                         -- 墙受保护则有权限才可砸，用砸的方式改变墙的高度
                         elseif 
                             CheckWallActionPermission(inst, 1) == false 
@@ -395,7 +455,7 @@ if IsServer then
                             and inst.ownerlist ~= nil 
                             then 
                             if inst.components.health:GetPercent() == 0 then 
-                                old_WorkedBy(Workable, worker, numworks)
+                                call_old_WorkedBy()
                             else
                                 wall_height_change(inst) 
                             end 
@@ -405,13 +465,13 @@ if IsServer then
                             and CheckItemPermission(worker, inst, true) 
                             and inst.ownerlist ~= nil 
                             then 
-                            old_WorkedBy(Workable, worker, numworks)
+                            call_old_WorkedBy()
                         end
                     -- 有权限则直接执行 
                     elseif CheckItemPermission(worker, inst, true) then 
                         -- 检查野外房屋权限
                         if CheckShelterPermission(inst, worker) then
-                            old_WorkedBy(Workable, worker, numworks) 
+                            call_old_WorkedBy() 
                         else
                             PlayerSay(worker, GetSayMsg("noadmin_hammer_cant", GetItemOldName(inst)))
                         end                    
@@ -433,10 +493,10 @@ if IsServer then
                         or (inst and inst.components.diseaseable and inst.components.diseaseable:IsDiseased()) 
                         or (inst and inst:HasTag("notreadyforharvest")) 
                         then 
-                        old_WorkedBy(Workable, worker, numworks) 
+                        call_old_WorkedBy() 
                     elseif inst:HasTag("stump") then 
                         if (worker:HasTag("player") and (inst.ownerlist ~= nil and Get_near_tree_num(inst) < 4)) or not worker:HasTag("player") then 
-                            old_WorkedBy(Workable, worker, numworks) 
+                            call_old_WorkedBy() 
                         end                   
                     else
                         if owner ~= nil and doer_num ~= nil then 
@@ -448,8 +508,54 @@ if IsServer then
                     end
 
                 else 
-                    old_WorkedBy(Workable, worker, numworks) 
+                    if worker ~= nil and worker:HasTag("player") and not CheckItemPermission(worker, inst, true) then
+                        SayPermissionDeny(worker, inst)
+                    else
+                        call_old_WorkedBy()
+                    end
                 end
+            end
+        end
+    )
+
+    -- 防止mod范围伤害/直接伤害破坏受权限保护的建筑(例如绕过动作和工作检查)
+    AddComponentPostInit(
+        "health",
+        function(Health, inst)
+            local old_DoDelta = Health.DoDelta
+            function Health:DoDelta(amount, overtime, cause, ignore_invincible, afflicter, ignore_absorb)
+                if type(amount) == "number" and amount < 0 and not inst._authority_allow_damage and IsProtectedStructure(inst) then
+                    if afflicter ~= nil and afflicter:HasTag("player") then
+                        if not CheckItemPermission(afflicter, inst, true) then
+                            SayPermissionDeny(afflicter, inst)
+                            return 0
+                        end
+                    elseif afflicter == nil then
+                        -- 来源未知的伤害(部分mod范围伤害不传来源)同样禁止破坏有权限建筑
+                        return 0
+                    end
+                end
+                return old_DoDelta(self, amount, overtime, cause, ignore_invincible, afflicter, ignore_absorb)
+            end
+        end
+    )
+
+    AddComponentPostInit(
+        "combat",
+        function(Combat, inst)
+            local old_GetAttacked = Combat.GetAttacked
+            function Combat:GetAttacked(attacker, damage, weapon, stimuli, spdamage)
+                if type(damage) == "number" and damage > 0 and not inst._authority_allow_damage and IsProtectedStructure(inst) then
+                    if attacker ~= nil and attacker:HasTag("player") then
+                        if not CheckItemPermission(attacker, inst, true) then
+                            SayPermissionDeny(attacker, inst)
+                            return false
+                        end
+                    elseif attacker == nil then
+                        return false
+                    end
+                end
+                return old_GetAttacked(self, attacker, damage, weapon, stimuli, spdamage)
             end
         end
     )

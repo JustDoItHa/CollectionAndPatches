@@ -681,6 +681,54 @@ local function doer_is_near_outof_area(doer)
         end
     end
 end
+
+-- 判断是否为受保护建筑(用于拦截绕过动作/工作检查的直接伤害)
+local function is_protected_target(inst)
+    return inst ~= nil and inst.components ~= nil and inst.components.protector ~= nil
+        and inst.components.protector.userid ~= nil
+        and (inst:HasTag("structure") or inst:HasTag("wall") or inst.components.workable ~= nil)
+end
+
+-- 判断玩家是否有权伤害/破坏受保护目标(未受保护目标直接返回true)
+local function can_player_damage_protected(inst, doer)
+    if inst == nil or inst.components == nil or inst.components.protector == nil or inst.components.protector.userid == nil then
+        return true
+    end
+    if doer == nil or not doer:HasTag("player") then
+        return false
+    end
+    if IsSoraBindOwner ~= nil and IsSoraBindOwner(inst, doer) then
+        return true
+    end
+    if doer_is_near_outof_area(doer) then
+        return true
+    end
+    if tool.CheckPlayer(doer) then
+        return true
+    end
+    if doer.components.playermanager ~= nil then
+        for _, v in pairs(doer.components.playermanager.link_userid) do
+            if v == inst.components.protector.userid then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+local function say_permission_deny(doer)
+    if doer ~= nil and doer.components ~= nil and doer.components.talker ~= nil then
+        doer:DoTaskInTime(0.01, function()
+            if doer:IsValid() then
+                doer.components.talker:Say(GLOBAL.PROTECTOR.PERMISSION1)
+                if doer.sg ~= nil then
+                    doer.sg:GoToState("idle")
+                end
+            end
+        end)
+    end
+end
+
 local CanDoActions = {
     "ATTACK",
     "EAT",
@@ -935,13 +983,86 @@ end)
 
 
 -----------------------------防破坏-------------------------------------
-AddComponentPostInit("workable", function(self)
+-- 防止mod范围伤害/直接伤害破坏受保护建筑
+AddComponentPostInit("health", function(self, inst)
+    local old_DoDelta = self.DoDelta
+    self.DoDelta = function(self, amount, overtime, cause, ignore_invincible, afflicter, ignore_absorb)
+        if type(amount) == "number" and amount < 0 and not inst._authority_allow_damage and is_protected_target(inst) then
+            if afflicter ~= nil and afflicter:HasTag("player") then
+                if not can_player_damage_protected(inst, afflicter) then
+                    say_permission_deny(afflicter)
+                    return 0
+                end
+            elseif afflicter == nil then
+                -- 来源未知的伤害(部分mod范围伤害不传来源)也禁止破坏受保护建筑
+                if not can_destroy(inst) then
+                    return 0
+                end
+                if inst:HasTag("wall") and cause ~= "fire" then
+                    return 0
+                end
+            end
+        end
+        return old_DoDelta(self, amount, overtime, cause, ignore_invincible, afflicter, ignore_absorb)
+    end
+end)
+AddComponentPostInit("combat", function(self, inst)
+    local old_GetAttacked = self.GetAttacked
+    self.GetAttacked = function(self, attacker, damage, weapon, stimuli, spdamage)
+        if type(damage) == "number" and damage > 0 and not inst._authority_allow_damage and is_protected_target(inst) then
+            if attacker ~= nil and attacker:HasTag("player") then
+                if not can_player_damage_protected(inst, attacker) then
+                    say_permission_deny(attacker)
+                    return false
+                end
+            elseif attacker == nil then
+                if not can_destroy(inst) then
+                    return false
+                end
+            end
+        end
+        return old_GetAttacked(self, attacker, damage, weapon, stimuli, spdamage)
+    end
+end)
+AddComponentPostInit("workable", function(self, inst)
     local oldWorkedBy = self.WorkedBy
+    local oldWorkedBy_Internal = self.WorkedBy_Internal
+    local in_workedby = false
     self.WorkedBy = function (self, worker, ...)
         if worker ~= nil and not (worker:HasTag("player") or worker:HasTag("boat")) and not can_destroy(self.inst) then
             return
         end
-        oldWorkedBy(self, worker, ...)
+        if worker ~= nil and worker:HasTag("player") and not can_player_damage_protected(self.inst, worker) then
+            say_permission_deny(worker)
+            return
+        end
+        in_workedby = true
+        local old_allow = self.inst._authority_allow_damage
+        self.inst._authority_allow_damage = true
+        local ok, ret = pcall(oldWorkedBy, self, worker, ...)
+        self.inst._authority_allow_damage = old_allow
+        in_workedby = false
+        if not ok then
+            error(ret)
+        end
+        return ret
+    end
+    self.WorkedBy_Internal = function(self, worker, numworks)
+        if not in_workedby and worker ~= nil and not (worker:HasTag("player") or worker:HasTag("boat")) and not can_destroy(self.inst) then
+            return
+        end
+        if not in_workedby and worker ~= nil and worker:HasTag("player") and not can_player_damage_protected(self.inst, worker) then
+            say_permission_deny(worker)
+            return
+        end
+        local old_allow = self.inst._authority_allow_damage
+        self.inst._authority_allow_damage = true
+        local ok, ret = pcall(oldWorkedBy_Internal, self, worker, numworks)
+        self.inst._authority_allow_damage = old_allow
+        if not ok then
+            error(ret)
+        end
+        return ret
     end
 end)
 --燃烧
