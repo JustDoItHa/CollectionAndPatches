@@ -1102,3 +1102,35 @@ end
 
 ---END This code adds stuff to the "resurrectable"-component
 
+--复活后重新打开已装备的背包容器，避免复活后背包界面默认关闭
+local function ReopenEquippedContainers(inst)
+    if inst:HasTag("playerghost") or inst.components.inventory == nil then
+        return false
+    end
+    for _, item in pairs(inst.components.inventory.equipslots) do
+        if item ~= nil and item:IsValid() and item.components.container ~= nil then
+            item.components.container:Close()
+            item.components.container:Open(inst)
+        end
+    end
+    return true
+end
+
+local function OnPlayerRevive(inst)
+    inst:DoTaskInTime(0, function()
+        if not ReopenEquippedContainers(inst) and inst:IsValid() then
+            --复活状态可能晚一帧才移除 playerghost，再尝试一次
+            inst:DoTaskInTime(0.5, ReopenEquippedContainers)
+        end
+    end)
+end
+
+AddPlayerPostInit(function(inst)
+    if not GLOBAL.TheWorld.ismastersim then
+        return inst
+    end
+    inst:ListenForEvent("respawnfromghost", OnPlayerRevive)
+    inst:ListenForEvent("resurrect", OnPlayerRevive)
+end)
+
+
