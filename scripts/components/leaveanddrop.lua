@@ -7,48 +7,56 @@ local function notdrop(self,player)
     return  self.budiaoluo
 end
 
-local character_recipes_index = {
-    ["willow"]={1, 2}, ["warly"]={3, 6}, ["wurt"]={7, 11}, ["wendy"]={8, 19},
-    ["woodie"]={20, 22}, ["wathgrithr"]={23, 31}, ["walter"]={32, 41}, ["wolfgang"]={42, 46},
-    ["wickerbottom"]={47, 52}, ["waxwell"]={53, 53}, ["winona"]={54, 58}, ["webber"]={59, 70},
-    ["wormwood"]={71, 74}, ["wanda"]={75, 82}, ["wes"]={83, 88}, ["wx78"]={89, 105}
-}
-
-local function MyDropEverything(self,pt, character)
-    -- 获取角色专属物品
-    local character_recipes = {
+-- 角色专属保护清单按配方 builder_tag 动态生成：
+-- 最新版 CRAFTING_FILTERS.CHARACTER.recipes 头部插入了威尔逊转化配方，旧硬编码索引已全部错位；
+-- builder_tag 是角色特性标签（pyromaniac/masterchef/ghostlyfriend 等），同时也能覆盖 mod 角色。
+local function GetCharacterProtectedItems(player)
+    local protected = {
         -- 灯不丢弃
-        ["lantern"]=true, ["minerhat"]=true
+        ["lantern"] = true, ["minerhat"] = true
     }
-    if character_recipes_index[character] ~= nil then
-        local index = character_recipes_index[character]
-        for i=index[1], index[2] do
-            character_recipes[CRAFTING_FILTERS.CHARACTER.recipes[i]] = true
+    for name, recipe in pairs(AllRecipes) do
+        if recipe.builder_tag ~= nil and player:HasTag(recipe.builder_tag) then
+            protected[recipe.product or name] = true
         end
     end
+    return protected
+end
+
+local function MyDropEverything(self, pt, player)
+    local character_recipes = GetCharacterProtectedItems(player)
+    local dropped = 0
     ------丢弃物品------------
-    if  self.activeitem ~= nil and not character_recipes[self.activeitem.prefab] then
+    if self.activeitem ~= nil and not character_recipes[self.activeitem.prefab] then
         self:DropItem(self.activeitem, true, true, pt)
         self:SetActiveItem(nil)
+        dropped = dropped + 1
     end
 
     for k = 1, self.maxslots do
         local v = self.itemslots[k]
         if v ~= nil and not character_recipes[v.prefab] then
             self:DropItem(v, true, true, pt)
+            dropped = dropped + 1
         end
     end
 
     for k, v in pairs(self.equipslots) do
         if v:HasTag("backpack") then
             for i = 1, v.components.container.numslots do
-                if v.components.container.slots[i] ~= nil and not character_recipes[v.components.container.slots[i].prefab] then
-                    v.components.container:DropItemBySlot(i,pt)
+                local u = v.components.container.slots[i]
+                if u ~= nil and not character_recipes[u.prefab] then
+                    v.components.container:DropItemBySlot(i, pt)
+                    dropped = dropped + 1
                 end
             end
         end
-        if v~=nil and not character_recipes[v.prefab] then self:DropItem(v, true, true, pt) end
+        if not character_recipes[v.prefab] then
+            self:DropItem(v, true, true, pt)
+            dropped = dropped + 1
+        end
     end
+    return dropped
 end
 
 local function dodrop(player)
@@ -56,16 +64,18 @@ local function dodrop(player)
     if type(TUNING.DIAOLUO_TARGET)=="table" --[[and TUNING.DIAOLUO_TARGET:IsValid()]] then
         pt = TUNING.DIAOLUO_TARGET
     end
-    if TUNING.DIAOLUO_TARGET=="none" or pt==nil then
-        pt=player:GetPosition()
-        if not player:HasTag("playerghost") or not player:HasTag("corpse") then
+    local inplace = TUNING.DIAOLUO_TARGET=="none" or pt==nil
+    if inplace then
+        pt = player:GetPosition()
+    end
+    if player.components.inventory then
+        local dropped = MyDropEverything(player.components.inventory, pt, player)
+        -- 仅在原地真正掉落了物品时才立牌；幽灵/尸体不立牌（原 or 条件恒真）
+        if inplace and dropped > 0 and not player:HasTag("playerghost") and not player:HasTag("corpse") then
             local sign = SpawnPrefab("homesign")
             sign.Transform:SetPosition(player.Transform:GetWorldPosition())
             sign.components.writeable:SetText(player.name .. "的掉落物")
         end
-    end
-    if player.components.inventory then
-        MyDropEverything(player.components.inventory,pt, player.prefab)
     end
 end
 

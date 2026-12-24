@@ -14,7 +14,7 @@ end
 
 function Tracker:UpdateInfo(userid, username)
 	self.userid = userid or self.userid
-	self.username = username or username
+	self.username = username or self.username
 end
 
 function Tracker:OnSave()
