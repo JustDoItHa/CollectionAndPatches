@@ -644,6 +644,16 @@ if GetModConfigData("word_migrate_drop_sync_switch") or GetModConfigData("charac
     modimport("scripts/word_migrate_drop.lua")
 end
 
+--可升级容器/箱子
+if GetModConfigData("upgrade_container_switch") then
+    TUNING.CAP_DEGRADABLE = GetModConfigData("DEGRADABLE")
+    TUNING.CAP_UPG_MODE = GetModConfigData("UPG_MODE")
+    TUNING.CAP_PAGEABLE = GetModConfigData("PAGEABLE")
+    TUNING.CAP_BACKPACKMODE = GetModConfigData("BACKPACKMODE")
+    TUNING.CAP_EXPENSIVE_BACKPACK = GetModConfigData("EXPENSIVE_BACKPACK")
+    modimport("scripts/upgrade_container_main.lua")
+end
+
 --- 生活质量
 if GetModConfigData("beta_function_switch") then
     modimport("scripts/sgdeath.lua")
