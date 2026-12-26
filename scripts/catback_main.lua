@@ -295,6 +295,39 @@ AddPrefabPostInit("catback", function(inst)
     end
 end)
 
+------信息面板（Info Panel）：悬停时显示上次CD时间（last_do_cycle_day）
+--自述契约见 modules/info_panel/main/ipdst_entityinfo.lua 的 Sec_External：
+--inst.ipdst_describe = function(inst, player, add) add(前缀, 值, 颜色, 分组, opts) end
+--仅在服务端采集实体信息时被调用，面板未启用时这里只是挂在实例上的一个字段。
+local ipdst_lang = nil
+local function IpdstL(s)
+    if ipdst_lang == nil then
+        local ok, i18n = GLOBAL.pcall(GLOBAL.require, "ipdst_i18n")
+        ipdst_lang = (ok and type(i18n) == "table" and type(i18n.T) == "function") and i18n or false
+    end
+    return ipdst_lang and ipdst_lang.T(s) or s
+end
+
+local function CatbackDescribe(inst, player, add)
+    if type(add) ~= "function" then
+        return
+    end
+    local day = inst.last_do_cycle_day
+    if type(day) ~= "number" or day ~= day or day == math.huge or day == -math.huge then
+        add(IpdstL("上次CD:"), IpdstL("未触发"), "resource", "gear")
+        return
+    end
+    add(IpdstL("上次CD:"), string.format(IpdstL("世界第%d天"), math.floor(day)), "resource", "gear")
+end
+
+AddPrefabPostInit("catback", function(inst)
+    inst.ipdst_describe = CatbackDescribe
+end)
+
+AddPrefabPostInit("catbigbag", function(inst)
+    inst.ipdst_describe = CatbackDescribe
+end)
+
 ------风滚草掉落（复用「趣味风滚草」既有掉率/倍率配置）
 if GetModConfigData("catback_tumbleweed_drop") then
     local tumbleweed_item_rates_l = GetModConfigData("tumbleweed_item_rates")
