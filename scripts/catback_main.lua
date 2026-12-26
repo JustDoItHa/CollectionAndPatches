@@ -41,6 +41,8 @@ for _, v in ipairs(asset_list) do
 end
 
 AddMinimapAtlas("images/minimap/catback.xml")
+--小猫包默认外观 catbackym 的小地图图标使用其物品栏贴图
+AddMinimapAtlas("images/inventoryimages/catbackym.xml")
 
 ------字符串
 if TUNING.ROOMCAR_BIGBAG_LANG == 1 then

@@ -10,8 +10,11 @@ local cooking = require("cooking")
 local assets = {
     Asset("ANIM", "anim/catback.zip"),
     Asset("ANIM", "anim/swap_catback.zip"),
+    --catbackym 默认外观（小地图图标也用其物品栏贴图）
+    Asset("ANIM", "anim/catbackym.zip"),
+    Asset("IMAGE", "images/inventoryimages/catbackym.tex"),
+    Asset("ATLAS", "images/inventoryimages/catbackym.xml"),
     Asset("ATLAS", "images/inventoryimages/catback.xml"),
-    Asset("IMAGE", "images/minimap/catback.tex"),
     Asset("IMAGE", "images/inventoryimages/cbdz0.tex"),
     Asset("ATLAS", "images/inventoryimages/cbdz0.xml"),
     Asset("IMAGE", "images/inventoryimages/cbdz1.tex"),
@@ -216,13 +219,26 @@ end
 local function GetCatbackSkinBuild(inst)
     --清掉 EntityScript:GetSkinBuild 的缓存，避免换肤后仍拿到旧皮肤的 build
     inst.skin_build_name = nil
-    --皮肤通过 skinsapi 注册（非官方 skinid），GetSkinBuild 可能为 nil，用 GetSkinName 兜底
-    return inst:GetSkinBuild() or inst:GetSkinName()
+    local skinname = inst:GetSkinName()
+    if skinname == nil then
+        return nil
+    end
+    --只接受 catback 已注册的皮肤（skinsapi 会登记到 PREFAB_SKINS），
+    --避免非皮肤名（如 prefab 名 catback）覆盖到不含 swap_body 符号的 build 导致不可见
+    local skinlist = PREFAB_SKINS ~= nil and PREFAB_SKINS[inst.prefab] or nil
+    if skinlist == nil or not table.contains(skinlist, skinname) then
+        return nil
+    end
+    --皮肤通过 skinsapi 注册（非官方 skinid），GetSkinBuild 在拿不到官方皮肤数据时回退为皮肤名
+    return inst:GetSkinBuild() or skinname
 end
 
 --按当前皮肤刷新穿在身上的外观：直接覆盖 swap_body，不走 OverrideItemSkinSymbol
 --（mod 皮肤不是官方皮肤数据，OverrideItemSkinSymbol 会回退到 oldbuild 显示原版背包/旧图）
 local function ApplyCatbackVisual(inst, owner)
+    if owner == nil or owner.AnimState == nil then
+        return
+    end
     local skin_build = GetCatbackSkinBuild(inst)
     if skin_build ~= nil then
         owner:PushEvent("equipskinneditem", inst:GetSkinName())
@@ -313,7 +329,7 @@ local function fn()
     inst.entity:AddNetwork()
 
     MakeInventoryPhysics(inst)
-    inst.MiniMapEntity:SetIcon("catback.tex")
+    inst.MiniMapEntity:SetIcon("catbackym.tex")
 
     inst.AnimState:SetBank("catback")
     inst.AnimState:SetBuild("catback")
@@ -345,6 +361,9 @@ local function fn()
 
     local swap_data = { bank = "backpack1", anim = "anim" }
     MakeInventoryFloatable(inst, "med", 0.1, 0.65, nil, nil, swap_data)
+
+    --供皮肤切换后刷新已装备外观使用（见 modmain 中 catback_switch 的皮肤钩子），客户端也需要
+    inst.ApplyCatbackVisual = ApplyCatbackVisual
 
     inst.entity:SetPristine()
 
@@ -412,8 +431,6 @@ local function fn()
 
     inst.OnSave = onsave
     inst.OnLoad = onload
-    --供皮肤切换后刷新已装备外观使用（见 modmain 中 catback_switch 的皮肤钩子）
-    inst.ApplyCatbackVisual = ApplyCatbackVisual
 
     return inst
 end
