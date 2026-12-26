@@ -631,6 +631,9 @@ end
 modimport("scripts/mod_conflict_fix.lua")
 modimport("scripts/blance_bug_fix.lua")
 
+--修复组件动作表不同步导致的崩溃(componentactions.lua:3231)
+modimport("scripts/fix_componentactions.lua")
+
 --修复月台错误
 modimport("scripts/fix_moon_beast_error.lua")
 
