@@ -308,6 +308,10 @@ local function fn()
     inst.AnimState:SetBuild("catback")
     inst.AnimState:PlayAnimation("idle")
 
+    -- 默认外观 catbackym 的地面帧(200x200)比旧版小猫包(173x165)偏大，缩放后与旧版地面大小一致
+    local GROUND_SCALE = 0.85
+    inst.Transform:SetScale(GROUND_SCALE, GROUND_SCALE, GROUND_SCALE)
+
     inst:AddTag("backpack")
     inst:AddTag("fridge")
     inst:AddTag("nocool")
