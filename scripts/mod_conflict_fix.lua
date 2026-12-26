@@ -138,7 +138,7 @@ if TUNING.HEAP_OF_FOOD_ENABLE and TUNING.INTERESTING_TUMBLEWEED_ENABLE then
             local pickerNum=0--已经开过风滚草的玩家数量
 
             --判断打开风滚草的是不是玩家，防止眼球草吃风滚草后崩档
-            if picker~=nil and picker:HasTag("player") then
+            if picker~=nil and picker:HasTag("player") and picker.userid~=nil then
                 if TheWorld.components.firstpickersave then
                     --判断玩家是不是第一次打开风滚草
                     if TheWorld.components.firstpickersave:Isfirst(picker.userid) == nil then --~= 1 then
@@ -189,7 +189,9 @@ if TUNING.HEAP_OF_FOOD_ENABLE and TUNING.INTERESTING_TUMBLEWEED_ENABLE then
                         table.insert(inst.loot, {item="space_contract"})
                     end
                 end
-                TheWorld.components.firstpickersave:DoFirst(picker.userid)
+                if picker.userid~=nil then
+                    TheWorld.components.firstpickersave:DoFirst(picker.userid)
+                end
             else
                 MakeLoot(inst,picker)
             end

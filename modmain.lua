@@ -426,8 +426,8 @@ if GetModConfigData("red_pot_for_everyone_switch") then
     modimport("scripts/redpot_patches.lua")
 end
 
---风滚草补丁-通用
-if GetModConfigData("interesting_tumbleweed_switch") and GetModConfigData("tumbleweed_prevent_error_patch_switch") then
+--风滚草补丁-通用（检测到花样风滚草 mod 或开启总开关时，只要防错补丁开启即加载）
+if (TUNING.INTERESTING_TUMBLEWEED_ENABLE or GetModConfigData("interesting_tumbleweed_switch")) and GetModConfigData("tumbleweed_prevent_error_patch_switch") then
     modimport("scripts/tumbleweed_prevent_error_patch.lua")
 end
 --风滚草补丁-祝福
