@@ -746,6 +746,50 @@ if GetModConfigData("catback_switch") then
     MakeItemSkinDefaultData("catback",
             { atlas = "images/inventoryimages/catbackym.xml", image = "catbackym" },
             { bank = "catbackym", build = "catbackym", anim = "idle", animloop = false })
+
+    --已装备的小猫包换肤后即时刷新身上外观（skinsapi 的 ReskinEntity 只刷新物品本体）
+    local function refresh_catback_equipped(inst)
+        if inst == nil or inst.prefab ~= "catback" or inst.ApplyCatbackVisual == nil then
+            return
+        end
+        if inst.components.equippable == nil or not inst.components.equippable:IsEquipped() then
+            return
+        end
+        local owner = inst.components.inventoryitem ~= nil and inst.components.inventoryitem.owner or nil
+        if owner == nil or owner.AnimState == nil then
+            return
+        end
+        owner.AnimState:ClearOverrideSymbol("swap_body")
+        inst.ApplyCatbackVisual(inst, owner)
+    end
+    local catback_skins = { "catbackym" }
+    for i = 0, 8 do
+        table.insert(catback_skins, "cbdz" .. i)
+    end
+    for _, skinname in ipairs(catback_skins) do
+        local skin = GetSkin(skinname)
+        if skin ~= nil then
+            local old_init = skin.skininit_fn
+            skin.skininit_fn = function(inst, name)
+                if old_init ~= nil then
+                    old_init(inst, name)
+                end
+                --ReskinEntity 在 init_fn 之后才写入新 skinname，延后一帧再刷新
+                if inst ~= nil and inst.DoTaskInTime ~= nil then
+                    inst:DoTaskInTime(0, refresh_catback_equipped)
+                end
+            end
+            local old_clear = skin.skinclear_fn
+            skin.skinclear_fn = function(inst, name)
+                if old_clear ~= nil then
+                    old_clear(inst, name)
+                end
+                if inst ~= nil and inst.DoTaskInTime ~= nil then
+                    inst:DoTaskInTime(0, refresh_catback_equipped)
+                end
+            end
+        end
+    end
 end
 
 ----处理下重复加组件的问题 不知道放哪里 先写这里

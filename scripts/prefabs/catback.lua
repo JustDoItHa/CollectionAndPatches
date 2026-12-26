@@ -213,20 +213,31 @@ local function doBenefit_catback(inst)
 
 end
 
+local function GetCatbackSkinBuild(inst)
+    --清掉 EntityScript:GetSkinBuild 的缓存，避免换肤后仍拿到旧皮肤的 build
+    inst.skin_build_name = nil
+    --皮肤通过 skinsapi 注册（非官方 skinid），GetSkinBuild 可能为 nil，用 GetSkinName 兜底
+    return inst:GetSkinBuild() or inst:GetSkinName()
+end
+
+--按当前皮肤刷新穿在身上的外观：直接覆盖 swap_body，不走 OverrideItemSkinSymbol
+--（mod 皮肤不是官方皮肤数据，OverrideItemSkinSymbol 会回退到 oldbuild 显示原版背包/旧图）
+local function ApplyCatbackVisual(inst, owner)
+    local skin_build = GetCatbackSkinBuild(inst)
+    if skin_build ~= nil then
+        owner:PushEvent("equipskinneditem", inst:GetSkinName())
+        owner.AnimState:OverrideSymbol("swap_body", skin_build, "swap_body")
+    else
+        --默认外观为 catbackym（其 build 内含 swap_body 符号）
+        owner.AnimState:OverrideSymbol("swap_body", "catbackym", "swap_body")
+    end
+end
+
 local function onequip(inst, owner)
     --owner.AnimState:OverrideSymbol("backpack", "swap_catback", "backpack")
     --owner.AnimState:OverrideSymbol("swap_body", "swap_catback", "swap_body")
 
-    local skin_build = inst:GetSkinBuild()
-    if skin_build ~= nil then
-        owner:PushEvent("equipskinneditem", inst:GetSkinName())
-        --owner.AnimState:OverrideItemSkinSymbol("backpack", skin_build, "backpack", inst.GUID, bag_symbol[inst.prefab])
-        owner.AnimState:OverrideItemSkinSymbol("swap_body", skin_build, "swap_body", inst.GUID, "swap_backpack")
-    else
-        --owner.AnimState:OverrideSymbol("backpack", bag_symbol[inst.prefab], "backpack")
-        --默认外观为 catbackym（其 build 内含 swap_body 符号）
-        owner.AnimState:OverrideSymbol("swap_body", "catbackym", "swap_body")
-    end
+    ApplyCatbackVisual(inst, owner)
 
     inst.components.container:Open(owner)
     if owner.components.health ~= nil then
@@ -401,6 +412,8 @@ local function fn()
 
     inst.OnSave = onsave
     inst.OnLoad = onload
+    --供皮肤切换后刷新已装备外观使用（见 modmain 中 catback_switch 的皮肤钩子）
+    inst.ApplyCatbackVisual = ApplyCatbackVisual
 
     return inst
 end
