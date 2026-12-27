@@ -272,7 +272,7 @@ end
 ------皮肤注册（复用合集皮肤系统 cap_skin_load）
 table.insert(TUNING.cap_skin_item_list, "catback")
 
-table.insert(TUNING.cap_skin_skin_list, { "catback", "catbackym", "小可爱", "idle" })
+--table.insert(TUNING.cap_skin_skin_list, { "catback", "catbackym", "小可爱", "idle" })
 table.insert(TUNING.cap_skin_skin_list, { "catback", "cbdz0", "恶魔之翼", "anim" })
 table.insert(TUNING.cap_skin_skin_list, { "catback", "cbdz1", "信仰之翼", "anim" })
 table.insert(TUNING.cap_skin_skin_list, { "catback", "cbdz2", "炎热之火", "anim" })

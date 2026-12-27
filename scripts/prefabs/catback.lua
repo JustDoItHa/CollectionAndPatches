@@ -331,8 +331,8 @@ local function fn()
     MakeInventoryPhysics(inst)
     inst.MiniMapEntity:SetIcon("catbackym.tex")
 
-    inst.AnimState:SetBank("catback")
-    inst.AnimState:SetBuild("catback")
+    inst.AnimState:SetBank("catbackym")
+    inst.AnimState:SetBuild("catbackym")
     inst.AnimState:PlayAnimation("idle")
 
     -- 默认外观 catbackym 的地面帧(200x200)比旧版小猫包(173x165)偏大，缩放后与旧版地面大小一致
@@ -381,8 +381,8 @@ local function fn()
 
     inst:AddComponent("inspectable")
     inst:AddComponent("inventoryitem")
-    inst.components.inventoryitem.atlasname = "images/inventoryimages/catback.xml"
-    inst.components.inventoryitem.imagename = "catback"
+    inst.components.inventoryitem.atlasname = "images/inventoryimages/catbackym.xml"
+    inst.components.inventoryitem.imagename = "catbackym"
     inst.components.inventoryitem:SetOnDroppedFn(ondropped)
     inst.components.inventoryitem.cangoincontainer = true -- [[can be carried]]!!!!!!!!!!!!!!!!!!!!
     inst.components.inventoryitem.foleysound = "dontstarve/movement/foley/marblearmour"
