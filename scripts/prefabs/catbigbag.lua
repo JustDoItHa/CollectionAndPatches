@@ -51,17 +51,24 @@ local assets = {
 }
 
 local function getitem_catbigbag(inst, data)
+    --读档恢复容器物品时 Container:OnLoad 也会经 GiveItem 触发 itemget，跳过避免重进世界即刷满物品
+    if inst._skip_itemget_onload then
+        return
+    end
     if data and data.item ~= nil then
         if TUNING.ROOMCAR_BIGBAG_FRESH then
-            if data.item:HasTag("spoiled") and data.item.components.perishable:GetPercent() < 1 then
-                data.item.components.perishable:SetPercent(1)
-                inst.SoundEmitter:PlaySound("dontstarve/common/cookingpot_finish")
-            elseif data.item:HasTag("stale") and data.item.components.perishable:GetPercent() < 1 then
-                data.item.components.perishable:SetPercent(1)
-                inst.SoundEmitter:PlaySound("dontstarve/common/cookingpot_finish")
-            elseif data.item:HasTag("fresh") and data.item.components.perishable:GetPercent() < 1 then
-                data.item.components.perishable:SetPercent(1)
-                inst.SoundEmitter:PlaySound("dontstarve/common/cookingpot_finish")
+            local perishable = data.item.components.perishable
+            if perishable ~= nil then
+                if data.item:HasTag("spoiled") and perishable:GetPercent() < 1 then
+                    perishable:SetPercent(1)
+                    inst.SoundEmitter:PlaySound("dontstarve/common/cookingpot_finish")
+                elseif data.item:HasTag("stale") and perishable:GetPercent() < 1 then
+                    perishable:SetPercent(1)
+                    inst.SoundEmitter:PlaySound("dontstarve/common/cookingpot_finish")
+                elseif data.item:HasTag("fresh") and perishable:GetPercent() < 1 then
+                    perishable:SetPercent(1)
+                    inst.SoundEmitter:PlaySound("dontstarve/common/cookingpot_finish")
+                end
             end
             if data.item.components.finiteuses and data.item.components.finiteuses:GetPercent() < 1 then
                 data.item.components.finiteuses:SetPercent(1)
@@ -82,7 +89,7 @@ local function getitem_catbigbag(inst, data)
             data.item.components.stackable:SetStackSize(data.item.components.stackable.maxsize)
         end
 
-        if data.item.prefab == "heatrock" then
+        if data.item.prefab == "heatrock" and data.item.components.temperature ~= nil then
             local currenttemp = data.item.components.temperature:GetCurrent()
             if TheWorld.state.iswinter and currenttemp <= 25 then
                 data.item.components.temperature:SetTemperature(currenttemp + 40)
@@ -97,19 +104,34 @@ local function getitem_catbigbag(inst, data)
 end
 
 local function insulatorstate(inst)
-    if inst.components.insulator ~= nil then
-        inst:RemoveComponent("insulator")
-    end
+    local target = nil
     if TheWorld.state.iswinter then
-        inst:AddComponent("insulator")
-        inst.components.insulator:SetWinter()
-        inst.components.insulator:SetInsulation(500)
+        target = SEASONS.WINTER
     elseif TheWorld.state.issummer then
-        inst:AddComponent("insulator")
-        inst.components.insulator:SetSummer()
-        inst.components.insulator:SetInsulation(500)
+        target = SEASONS.SUMMER
     end
 
+    local insulator = inst.components.insulator
+    if target == nil then
+        if insulator ~= nil then
+            inst:RemoveComponent("insulator")
+        end
+        return
+    end
+    --状态已正确时不再重建组件，避免 isday 每天多次触发时反复 Remove/AddComponent
+    if insulator ~= nil and insulator.type == target and insulator.insulation == 500 then
+        return
+    end
+    if insulator ~= nil then
+        inst:RemoveComponent("insulator")
+    end
+    inst:AddComponent("insulator")
+    if target == SEASONS.WINTER then
+        inst.components.insulator:SetWinter()
+    else
+        inst.components.insulator:SetSummer()
+    end
+    inst.components.insulator:SetInsulation(500)
 end
 
 ---幸运玩家隐藏事件
@@ -167,12 +189,15 @@ local function doBenefit_catbigbag(inst)
         for i = 1, inst.components.container.numslots do
             local item = inst.components.container.slots[i]
             if item ~= nil then
-                if item:HasTag("spoiled") then
-                    item.components.perishable:SetPercent(1)
-                elseif item:HasTag("stale") then
-                    item.components.perishable:SetPercent(1)
-                elseif item:HasTag("fresh") then
-                    item.components.perishable:SetPercent(1)
+                local perishable = item.components.perishable
+                if perishable ~= nil then
+                    if item:HasTag("spoiled") then
+                        perishable:SetPercent(1)
+                    elseif item:HasTag("stale") then
+                        perishable:SetPercent(1)
+                    elseif item:HasTag("fresh") then
+                        perishable:SetPercent(1)
+                    end
                 end
                 if item.components.finiteuses then
                     item.components.finiteuses:SetPercent(1)
@@ -242,6 +267,10 @@ local function onequip(inst, owner)
 end
 
 local function onunequip(inst, owner)
+    local skin_build = inst:GetSkinBuild()
+    if skin_build ~= nil then
+        owner:PushEvent("unequipskinneditem", inst:GetSkinName())
+    end
     owner.AnimState:ClearOverrideSymbol("swap_body")
     owner.AnimState:ClearOverrideSymbol("backpack")
     inst.components.container:Close(owner)
@@ -253,6 +282,7 @@ local function onunequip(inst, owner)
     end
     if inst.light ~= nil then
         inst.light:Remove()
+        inst.light = nil
     end
 
 end
@@ -266,9 +296,8 @@ local function onequiptomodel(inst, owner)
 end
 
 local function OnHaunt(inst, haunter)
-    if haunter:HasTag("playerghost") then
-        haunter:PushEvent("respawnfromghost")
-    end
+    --返回 true 时由原版 hauntable 在 HAUNT_INSTANT_REZ 下代为推送 respawnfromghost
+    return haunter ~= nil and haunter:HasTag("playerghost")
 end
 local function onsave(inst, data)
     if inst.last_do_cycle_day ~= nil then
@@ -278,8 +307,14 @@ local function onsave(inst, data)
     end
 end
 
+local function onpreload(inst, data)
+    --读档时组件 OnLoad（Container:OnLoad -> GiveItem -> itemget）先于 inst.OnLoad 执行，先打上跳过标记
+    inst._skip_itemget_onload = true
+end
+
 local function onload(inst, data)
-    if data.last_do_cycle_day ~= nil then
+    inst._skip_itemget_onload = nil
+    if data ~= nil and data.last_do_cycle_day ~= nil then
         inst.last_do_cycle_day = data.last_do_cycle_day
         --inst.components.named:SetName(STRINGS.NAMES.CATBIGBAG .. ":已激活")
     else
@@ -394,6 +429,7 @@ local function fn()
     inst:WatchWorldState("isday", insulatorstate)
     inst:WatchWorldState("season", insulatorstate)
 
+    inst.OnPreLoad = onpreload
     inst.OnSave = onsave
     inst.OnLoad = onload
 
